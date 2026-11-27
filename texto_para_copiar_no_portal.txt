@@ -1,0 +1,18 @@
+ENTREGA — CHECKPOINT 2: PROTOTIPO E EVOLUCAO DO PROJETO
+Projeto: A Gotinha Viajante 3D (BioDesign Inclusivo)
+
+1. Link do Repositório Publico no GitHub:
+[ https://github.com/SamuelKelvin01/Gotinha-Viajante ]
+
+2. Link do Protótipo em Execução (GitHub Pages):
+[ https://samuelkelvin01.github.io/Gotinha-Viajante/ ]
+
+3. Link do Vídeo de Demonstração (Também no README.md):
+[ https://youtu.be/Nr47vbQGRYE?si=mDY7gGn3tvK1YZPo ]
+
+4.Integrantes do Grupo
+- Nome: Samuel Kelvin Farias de Jesus | RA: 2025119597
+- Nome: Kauã Frausto de Araújo  | RA: 2025113638
+- Nome: Beatriz Godoi de Oliveira  | RA: 2026230155
+- Nome: Livia Mendes Cardoso  | RA: 2026211735
+- Nome: Mislene Viana  | RA: 
