@@ -1,0 +1,3581 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>A Gotinha Viajante 3D — BioDesign Inclusivo</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Nunito:wght@700;800;900&display=swap');
+
+    :root {
+      --bg-app: radial-gradient(circle at 50% 35%, #3b1438 0%, #1d0c24 65%, #110717 100%);
+      --card-bg: #fffdf8;
+      --card-border: #4a1c0a;
+      --text-main: #2d1408;
+      --text-sub: #573524;
+      --shadow-solid: 0 5px 0 #4a1c0a;
+      --font-scale: 1;
+      --user-brightness: 100%;
+      --user-contrast: 100%;
+    }
+
+    body.high-contrast {
+      --bg-app: #000000;
+      --card-bg: #09090b;
+      --card-border: #fde047;
+      --text-main: #ffffff;
+      --text-sub: #fef08a;
+      --shadow-solid: 0 5px 0 #fde047;
+    }
+
+    body.large-text {
+      --font-scale: 1.16;
+    }
+
+    body.reduce-motion *,
+    body.reduce-motion *::before,
+    body.reduce-motion *::after {
+      animation: none !important;
+      transition: none !important;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      font-family: 'Nunito', sans-serif;
+      background: var(--bg-app);
+      color: var(--text-main);
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      filter: brightness(var(--user-brightness)) contrast(var(--user-contrast));
+    }
+
+    #canvas-container {
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+      touch-action: none;
+    }
+
+    /* =====================================================================
+       BARRA SUPERIOR SEMPRE VISÍVEL (Z-INDEX 90 ACIMA DE TODOS OS MODAIS)
+       ===================================================================== */
+    #top-bar {
+      position: fixed;
+      top: 10px;
+      left: 10px;
+      right: 10px;
+      z-index: 90;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      pointer-events: none;
+    }
+
+    .bar-cluster {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      pointer-events: auto;
+    }
+
+    .acc-btn {
+      background: var(--card-bg);
+      border: 3px solid var(--card-border);
+      border-radius: 15px;
+      padding: 6px 11px;
+      box-shadow: 0 4px 0 var(--card-border);
+      font-family: 'Nunito', sans-serif;
+      font-size: calc(12px * var(--font-scale));
+      font-weight: 900;
+      color: var(--text-main);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      white-space: nowrap;
+    }
+
+    .acc-btn.pause-highlight {
+      background: linear-gradient(180deg, #ffe066 0%, #ffb703 100%);
+      color: #2d1408;
+      font-family: 'Fredoka', sans-serif;
+      font-size: calc(13.5px * var(--font-scale));
+    }
+
+    .acc-btn.active {
+      background: #fde047;
+      color: #1e1b4b;
+    }
+
+    .acc-btn:active {
+      transform: translateY(3px);
+      box-shadow: 0 1px 0 var(--card-border);
+    }
+
+    /* =====================================================================
+       MENU INICIAL CARTOON (TRILHA COMPLETA + FASES SEPARADAS)
+       ===================================================================== */
+    #start-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 35;
+      background: linear-gradient(180deg, #ffe5ec 0%, #ffc2d1 50%, #ff8fab 100%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 62px 16px 18px;
+      overflow-y: auto;
+    }
+
+    body.high-contrast #start-screen {
+      background: #000000;
+    }
+
+    #start-screen.hidden {
+      display: none !important;
+    }
+
+    @keyframes mascotFloat {
+      0%, 100% { transform: translateY(0px) rotate(-2deg); }
+      50% { transform: translateY(-7px) rotate(2deg); }
+    }
+
+    .hero-mascot {
+      width: 96px;
+      height: 96px;
+      margin-bottom: 0px;
+      animation: mascotFloat 3.2s ease-in-out infinite;
+      filter: drop-shadow(0 5px 8px rgba(74, 28, 10, 0.25));
+      flex-shrink: 0;
+    }
+
+    .title-top {
+      font-family: 'Fredoka', sans-serif;
+      font-size: calc(20px * var(--font-scale));
+      color: #ffffff;
+      -webkit-text-stroke: 2px #4a1c0a;
+      text-shadow: 0 3px 0 #4a1c0a;
+      text-align: center;
+    }
+
+    .title-main {
+      font-family: 'Fredoka', sans-serif;
+      font-size: calc(36px * var(--font-scale));
+      line-height: 1;
+      text-align: center;
+      background: linear-gradient(180deg, #fff3b0 0%, #ffca3a 55%, #ff9f1c 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      filter: drop-shadow(0 4px 0 #4a1c0a);
+      margin-bottom: 6px;
+    }
+
+    .menu-container {
+      width: 100%;
+      max-width: 680px;
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+    }
+
+    .btn-trail-main {
+      width: 100%;
+      border: 4px solid var(--card-border);
+      border-radius: 24px;
+      padding: 14px 18px;
+      background: linear-gradient(180deg, #ffe066 0%, #ffb703 58%, #fb8500 100%);
+      box-shadow: 0 6px 0 var(--card-border);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      text-align: left;
+      color: #2d1408;
+      transition: transform 0.1s ease;
+    }
+
+    .btn-trail-main:hover {
+      transform: scale(1.015);
+    }
+
+    .btn-trail-main:active {
+      transform: translateY(4px);
+      box-shadow: 0 2px 0 var(--card-border);
+    }
+
+    .trail-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .trail-icon-box {
+      width: 52px;
+      height: 52px;
+      border-radius: 16px;
+      background: rgba(255, 255, 255, 0.85);
+      border: 3px solid #4a1c0a;
+      font-size: 30px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .trail-title {
+      font-family: 'Fredoka', sans-serif;
+      font-size: calc(20px * var(--font-scale));
+      line-height: 1.1;
+      display: block;
+    }
+
+    .trail-sub {
+      font-size: calc(12.5px * var(--font-scale));
+      font-weight: 900;
+      opacity: 0.92;
+      display: block;
+      margin-top: 2px;
+    }
+
+    .section-divider-label {
+      text-align: center;
+      font-size: calc(12px * var(--font-scale));
+      font-weight: 900;
+      color: #4a1c0a;
+      background: rgba(255, 253, 248, 0.85);
+      border: 2px solid var(--card-border);
+      border-radius: 999px;
+      padding: 3px 14px;
+      align-self: center;
+    }
+
+    .phases-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .phase-card-btn {
+      border: 3.5px solid var(--card-border);
+      border-radius: 20px;
+      padding: 11px 10px;
+      box-shadow: 0 5px 0 var(--card-border);
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 5px;
+      color: #2d1408;
+      transition: transform 0.1s ease;
+    }
+
+    .phase-card-btn:hover {
+      transform: translateY(-2px);
+    }
+
+    .phase-card-btn:active {
+      transform: translateY(3px);
+      box-shadow: 0 2px 0 var(--card-border);
+    }
+
+    .phase-card-btn.p1 { background: linear-gradient(180deg, #fecdd3 0%, #fda4af 100%); }
+    .phase-card-btn.p2 { background: linear-gradient(180deg, #bae6fd 0%, #7dd3fc 100%); }
+    .phase-card-btn.p3 { background: linear-gradient(180deg, #bbf7d0 0%, #86efac 100%); }
+
+    .phase-card-emoji {
+      font-size: 28px;
+      width: 44px;
+      height: 44px;
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.85);
+      border: 2.5px solid #4a1c0a;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .phase-card-title {
+      font-family: 'Fredoka', sans-serif;
+      font-size: calc(14.5px * var(--font-scale));
+      line-height: 1.15;
+    }
+
+    .phase-card-desc {
+      font-size: calc(11px * var(--font-scale));
+      font-weight: 800;
+      line-height: 1.2;
+    }
+
+    .phase-star-tag {
+      font-size: 11px;
+      font-weight: 900;
+      background: rgba(255, 255, 255, 0.85);
+      border: 2px solid #4a1c0a;
+      border-radius: 999px;
+      padding: 2px 8px;
+      margin-top: auto;
+    }
+
+    .menu-bottom-row {
+      display: flex;
+      gap: 10px;
+      justify-content: center;
+    }
+
+    .quick-menu-btn {
+      flex: 1;
+      border: 3.5px solid var(--card-border);
+      border-radius: 18px;
+      padding: 10px 14px;
+      background: var(--card-bg);
+      color: var(--text-main);
+      font-family: 'Fredoka', sans-serif;
+      font-size: calc(15px * var(--font-scale));
+      cursor: pointer;
+      box-shadow: 0 4px 0 var(--card-border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .quick-menu-btn:active {
+      transform: translateY(3px);
+      box-shadow: 0 1px 0 var(--card-border);
+    }
+
+    /* =====================================================================
+       HUD FASE 1 (MAPA DO CORPO HUMANO 3D)
+       ===================================================================== */
+    #map-hud {
+      position: fixed;
+      inset: 0;
+      z-index: 20;
+      pointer-events: none;
+      display: none;
+    }
+
+    #map-hud.visible {
+      display: block;
+    }
+
+    .map-side-legend {
+      position: fixed;
+      top: 56px;
+      left: 12px;
+      right: 12px;
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      pointer-events: none;
+    }
+
+    .legend-pill {
+      background: var(--card-bg);
+      border: 2.5px solid var(--card-border);
+      border-radius: 14px;
+      padding: 4px 10px;
+      font-size: calc(11px * var(--font-scale));
+      font-weight: 900;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      box-shadow: 0 3px 0 var(--card-border);
+    }
+
+    .dot-blue { width: 11px; height: 11px; border-radius: 50%; background: #6366f1; border: 2px solid #1e1b4b; }
+    .dot-red { width: 11px; height: 11px; border-radius: 50%; background: #f43f5e; border: 2px solid #4a1c0a; }
+
+    .map-bottom-bar {
+      position: fixed;
+      bottom: 10px;
+      left: 12px;
+      right: 12px;
+      max-width: 680px;
+      margin: 0 auto;
+      background: var(--card-bg);
+      border: 3.5px solid var(--card-border);
+      border-radius: 22px;
+      padding: 9px 14px;
+      box-shadow: 0 6px 0 var(--card-border);
+      pointer-events: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .map-progress-strip {
+      display: flex;
+      gap: 4px;
+    }
+
+    .mp-seg {
+      flex: 1;
+      height: 8px;
+      border-radius: 999px;
+      background: #cbd5e1;
+      border: 1.5px solid var(--card-border);
+    }
+
+    .mp-seg.done-venous { background: #6366f1; }
+    .mp-seg.done-arterial { background: #f43f5e; }
+    .mp-seg.current { background: #facc15; transform: scaleY(1.25); }
+
+    .map-bar-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .map-target-info {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+    }
+
+    .map-target-icon {
+      width: 38px;
+      height: 38px;
+      border-radius: 13px;
+      background: #fef3c7;
+      border: 2.5px solid var(--card-border);
+      font-size: 20px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .btn-small-pill {
+      padding: 7px 12px;
+      border-radius: 14px;
+      border: 2.5px solid var(--card-border);
+      background: #fde047;
+      color: #2d1408;
+      font-family: 'Fredoka', sans-serif;
+      font-size: calc(13px * var(--font-scale));
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 3px 0 var(--card-border);
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .btn-small-pill:active {
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 var(--card-border);
+    }
+
+    .map-dpad {
+      position: fixed;
+      right: 14px;
+      bottom: 106px;
+      display: grid;
+      grid-template-columns: repeat(3, 42px);
+      grid-template-rows: repeat(3, 42px);
+      gap: 4px;
+      pointer-events: auto;
+    }
+
+    .dpad-btn {
+      width: 42px;
+      height: 42px;
+      border-radius: 14px;
+      border: 3px solid var(--card-border);
+      background: var(--card-bg);
+      box-shadow: 0 3px 0 var(--card-border);
+      font-size: 17px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      color: var(--text-main);
+    }
+
+    .dpad-btn:active {
+      transform: translateY(2px);
+      background: #fde047;
+    }
+
+    /* =====================================================================
+       HUD FASE 2 (TÚNEL 3D DAS 3 PASSAGENS)
+       ===================================================================== */
+    #tunnel-hud {
+      position: fixed;
+      inset: 0;
+      z-index: 20;
+      pointer-events: none;
+      display: none;
+    }
+
+    #tunnel-hud.visible {
+      display: block;
+    }
+
+    .tunnel-top-panel {
+      position: fixed;
+      top: 56px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: calc(100% - 20px);
+      max-width: 720px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      pointer-events: auto;
+    }
+
+    .tunnel-question-banner {
+      background: var(--card-bg);
+      border: 3.5px solid var(--card-border);
+      border-radius: 20px;
+      padding: 8px 14px;
+      box-shadow: 0 4px 0 var(--card-border);
+      text-align: center;
+    }
+
+    .tunnel-step-tag {
+      font-size: calc(11px * var(--font-scale));
+      font-weight: 900;
+      color: #0284c7;
+      text-transform: uppercase;
+    }
+
+    .tunnel-prompt-text {
+      font-family: 'Fredoka', sans-serif;
+      font-size: calc(16px * var(--font-scale));
+      color: var(--text-main);
+      line-height: 1.2;
+    }
+
+    .tunnel-top-lanes {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .t-lane-card {
+      background: var(--card-bg);
+      border: 3px solid var(--card-border);
+      border-radius: 16px;
+      padding: 7px 6px;
+      box-shadow: 0 4px 0 var(--card-border);
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 2px;
+      color: var(--text-main);
+    }
+
+    .t-lane-card.selected {
+      background: #fde047;
+      color: #1e1b4b;
+      transform: translateY(-2px);
+    }
+
+    .tunnel-lane-controls {
+      position: fixed;
+      bottom: 14px;
+      left: 14px;
+      right: 14px;
+      max-width: 520px;
+      margin: 0 auto;
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      pointer-events: auto;
+    }
+
+    .lane-move-btn {
+      flex: 1;
+      padding: 13px 14px;
+      border-radius: 20px;
+      border: 3.5px solid var(--card-border);
+      background: var(--card-bg);
+      box-shadow: 0 5px 0 var(--card-border);
+      font-family: 'Fredoka', sans-serif;
+      font-size: calc(17px * var(--font-scale));
+      color: var(--text-main);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .lane-move-btn:active {
+      transform: translateY(3px);
+      box-shadow: 0 2px 0 var(--card-border);
+      background: #fde047;
+    }
+
+    /* =====================================================================
+       MODAIS EDUCATIVOS (Z-INDEX 70 ABAIXO DO BOTÃO PAUSA Z-INDEX 90)
+       ===================================================================== */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 70;
+      background: rgba(17, 7, 23, 0.80);
+      backdrop-filter: blur(5px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 58px 14px 14px;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    #modal-pause {
+      z-index: 95;
+      padding-top: 14px;
+    }
+
+    .modal-card {
+      background: var(--card-bg);
+      border: 4px solid var(--card-border);
+      border-radius: 28px;
+      box-shadow: 0 8px 0 var(--card-border), 0 20px 45px rgba(0, 0, 0, 0.5);
+      width: 100%;
+      max-width: 560px;
+      max-height: 88vh;
+      overflow-y: auto;
+      padding: 18px 20px;
+      color: var(--text-main);
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+    }
+
+    .modal-card.quiz-wide {
+      max-width: 780px;
+    }
+
+    .edu-svg-frame {
+      width: 100%;
+      height: 145px;
+      border-radius: 20px;
+      border: 3px solid var(--card-border);
+      background: #fff7ed;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 8px;
+      overflow: hidden;
+    }
+
+    body.high-contrast .edu-svg-frame {
+      background: #18181b;
+    }
+
+    .edu-title-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .edu-title {
+      font-family: 'Fredoka', sans-serif;
+      font-size: calc(22px * var(--font-scale));
+      line-height: 1.1;
+    }
+
+    .edu-badge {
+      padding: 4px 12px;
+      border-radius: 999px;
+      border: 2px solid var(--card-border);
+      font-size: calc(11.5px * var(--font-scale));
+      font-weight: 900;
+    }
+
+    .badge-venous { background: #e0e7ff; color: #3730a3; }
+    .badge-arterial { background: #ffe4e6; color: #be123c; }
+
+    .edu-body-text {
+      font-size: calc(15.5px * var(--font-scale));
+      font-weight: 800;
+      line-height: 1.38;
+      color: var(--text-main);
+    }
+
+    .audio-lock-box {
+      background: #f1f5f9;
+      border: 2.5px solid var(--card-border);
+      border-radius: 16px;
+      padding: 9px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    body.high-contrast .audio-lock-box {
+      background: #18181b;
+    }
+
+    .audio-lock-status {
+      font-size: calc(12.5px * var(--font-scale));
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .audio-progress-track {
+      width: 100%;
+      height: 10px;
+      border-radius: 999px;
+      background: #cbd5e1;
+      overflow: hidden;
+      border: 1.5px solid var(--card-border);
+    }
+
+    .audio-progress-fill {
+      width: 0%;
+      height: 100%;
+      background: linear-gradient(90deg, #38bdf8, #22c55e);
+      transition: width 0.08s linear;
+    }
+
+    .modal-footer-btns {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 2px;
+    }
+
+    .btn-primary-action {
+      flex: 1;
+      min-width: 180px;
+      padding: 12px 18px;
+      border-radius: 18px;
+      border: 3px solid var(--card-border);
+      background: linear-gradient(180deg, #86efac 0%, #22c55e 100%);
+      color: #14532d;
+      font-family: 'Fredoka', sans-serif;
+      font-size: calc(16.5px * var(--font-scale));
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 4px 0 var(--card-border);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .btn-primary-action:disabled {
+      background: #cbd5e1;
+      color: #475569;
+      cursor: not-allowed;
+      box-shadow: none;
+      transform: none;
+      opacity: 0.85;
+    }
+
+    .btn-secondary-action {
+      padding: 12px 14px;
+      border-radius: 18px;
+      border: 3px solid var(--card-border);
+      background: linear-gradient(180deg, #bae6fd 0%, #38bdf8 100%);
+      color: #0c4a6e;
+      font-family: 'Fredoka', sans-serif;
+      font-size: calc(14.5px * var(--font-scale));
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 4px 0 var(--card-border);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    /* =====================================================================
+       QUIZ VISUAL: 3 QUADRADOS GRANDES LADO A LADO
+       ===================================================================== */
+    .quiz-squares-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .quiz-square-card {
+      background: #ffffff;
+      border: 3.5px solid var(--card-border);
+      border-radius: 20px;
+      padding: 10px 8px;
+      box-shadow: 0 4px 0 var(--card-border);
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      text-align: center;
+      gap: 8px;
+      color: #1e1b4b;
+      transition: transform 0.12s ease, background 0.15s ease;
+    }
+
+    body.high-contrast .quiz-square-card {
+      background: #18181b;
+      color: #ffffff;
+    }
+
+    .quiz-square-card:hover {
+      transform: translateY(-2px);
+    }
+
+    .quiz-square-card.reading-now {
+      background: #fef08a;
+      color: #1e1b4b;
+      border-color: #ea580c;
+      transform: scale(1.03);
+    }
+
+    .quiz-square-card.correct {
+      background: #bbf7d0;
+      color: #14532d;
+      border-color: #15803d;
+    }
+
+    .quiz-square-card.hint {
+      background: #fed7aa;
+      color: #7c2d12;
+    }
+
+    .quiz-square-svg {
+      width: 100%;
+      height: 92px;
+      border-radius: 14px;
+      background: #f8fafc;
+      border: 2px solid var(--card-border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 4px;
+    }
+
+    .quiz-square-label {
+      font-family: 'Fredoka', sans-serif;
+      font-size: calc(14px * var(--font-scale));
+      line-height: 1.2;
+    }
+
+    .quiz-hear-opt-btn {
+      padding: 5px 10px;
+      border-radius: 12px;
+      border: 2px solid var(--card-border);
+      background: #e0f2fe;
+      color: #0c4a6e;
+      font-size: calc(11.5px * var(--font-scale));
+      font-weight: 900;
+      cursor: pointer;
+    }
+
+    /* =====================================================================
+       ABAS DO MENU DE PAUSA & PRÊMIOS 3D
+       ===================================================================== */
+    .pause-tabs-row {
+      display: flex;
+      gap: 8px;
+    }
+
+    .pause-tab-btn {
+      flex: 1;
+      padding: 10px;
+      border-radius: 16px;
+      border: 3px solid var(--card-border);
+      background: #f1f5f9;
+      color: #1e1b4b;
+      font-family: 'Fredoka', sans-serif;
+      font-size: calc(15px * var(--font-scale));
+      cursor: pointer;
+    }
+
+    .pause-tab-btn.active {
+      background: #fde047;
+      box-shadow: 0 3px 0 var(--card-border);
+    }
+
+    .acc-control-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 9px 12px;
+      border-radius: 16px;
+      border: 2.5px solid var(--card-border);
+      background: #f8fafc;
+      color: #1e1b4b;
+      font-size: calc(13.5px * var(--font-scale));
+      font-weight: 800;
+    }
+
+    .prize-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: 18px;
+      border: 3px solid var(--card-border);
+      background: #fffbeb;
+      color: #2d1408;
+    }
+
+    .prize-row.locked {
+      background: #f1f5f9;
+      opacity: 0.8;
+    }
+
+    /* =====================================================================
+       ANIMAÇÃO FINAL DE CELEBRAÇÃO (AO CONCLUIR AS 3 FASES)
+       ===================================================================== */
+    #finale-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 65;
+      display: none;
+      flex-direction: column;
+      justify-content: flex-end;
+      align-items: center;
+      padding: 58px 14px 16px;
+      pointer-events: none;
+    }
+
+    #finale-overlay.open {
+      display: flex;
+    }
+
+    @keyframes finaleCardPop {
+      0% { opacity: 0; transform: translateY(28px) scale(0.95); }
+      100% { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    @keyframes finaleDropletDance {
+      0%, 100% { transform: translateY(0px) rotate(-4deg) scale(1); }
+      25% { transform: translateY(-8px) rotate(3deg) scale(1.04); }
+      50% { transform: translateY(0px) rotate(4deg) scale(0.98); }
+      75% { transform: translateY(-6px) rotate(-3deg) scale(1.03); }
+    }
+
+    .finale-card {
+      pointer-events: auto;
+      background: var(--card-bg);
+      border: 4px solid var(--card-border);
+      border-radius: 28px;
+      box-shadow: 0 8px 0 var(--card-border), 0 18px 40px rgba(0, 0, 0, 0.55);
+      width: 100%;
+      max-width: 620px;
+      padding: 16px 20px;
+      text-align: center;
+      color: var(--text-main);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      animation: finaleCardPop 0.45s ease-out forwards;
+    }
+
+    .finale-header-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      text-align: left;
+    }
+
+    .finale-svg-badge {
+      width: 78px;
+      height: 78px;
+      flex-shrink: 0;
+      animation: finaleDropletDance 2.2s ease-in-out infinite;
+    }
+
+    .finale-actions-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    @media (max-width: 540px) {
+      .phases-grid { grid-template-columns: 1fr; }
+      .title-main { font-size: calc(30px * var(--font-scale)); }
+      .hero-mascot { width: 78px; height: 78px; }
+      .map-side-legend { top: 92px; }
+      .tunnel-top-panel { top: 92px; }
+      .map-dpad { bottom: 120px; right: 10px; }
+      .quiz-square-svg { height: 74px; }
+      .quiz-square-label { font-size: calc(12px * var(--font-scale)); }
+      .finale-actions-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <!-- PALCO 3D (THREE.JS) -->
+  <div id="canvas-container"></div>
+
+  <!-- =====================================================================
+       BARRA SUPERIOR SEMPRE VISÍVEL (PAUSA + O2 + ATALHOS RÁPIDOS)
+       ===================================================================== -->
+  <div id="top-bar">
+    <div class="bar-cluster">
+      <button type="button" class="acc-btn pause-highlight" id="btn-pause-global" style="display:none;" onclick="openPauseModal()">⏸️ Pausa</button>
+      <div class="acc-btn" id="hud-o2-badge" style="cursor:default;">🔵 <span id="hud-o2-value">0</span> O₂</div>
+    </div>
+
+    <div class="bar-cluster">
+      <button type="button" class="acc-btn active" id="btn-voice" onclick="toggleVoiceAuto()">🗣️ Voz Auto</button>
+      <button type="button" class="acc-btn active" id="btn-music" onclick="toggleMusic()">🎵 Música</button>
+      <button type="button" class="acc-btn" id="btn-contrast" onclick="toggleHighContrast()">🌗 Contraste</button>
+      <button type="button" class="acc-btn" id="btn-text" onclick="toggleLargeText()">🔤 Texto A+</button>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       MENU INICIAL CARTOON (TRILHA COMPLETA + FASES SEPARADAS)
+       ===================================================================== -->
+  <div id="start-screen">
+    <svg class="hero-mascot" viewBox="0 0 130 130">
+      <defs>
+        <radialGradient id="heroDrop" cx="35%" cy="28%" r="72%">
+          <stop offset="0%" stop-color="#ff8fa3" />
+          <stop offset="52%" stop-color="#f43f5e" />
+          <stop offset="100%" stop-color="#be123c" />
+        </radialGradient>
+      </defs>
+      <circle cx="22" cy="44" r="9" fill="#38bdf8" stroke="#4a1c0a" stroke-width="3" />
+      <circle cx="108" cy="40" r="8" fill="#7dd3fc" stroke="#4a1c0a" stroke-width="3" />
+      <path d="M65 12 C65 12 104 54 104 80 C104 102 86 118 65 118 C44 118 26 102 26 80 C26 54 65 12 65 12 Z"
+            fill="url(#heroDrop)" stroke="#4a1c0a" stroke-width="4.5" />
+      <ellipse cx="47" cy="50" rx="7" ry="14" transform="rotate(-22 47 50)" fill="#ffffff" opacity="0.52" />
+      <ellipse cx="52" cy="76" rx="8.5" ry="10.5" fill="#ffffff" stroke="#4a1c0a" stroke-width="2.8" />
+      <ellipse cx="78" cy="76" rx="8.5" ry="10.5" fill="#ffffff" stroke="#4a1c0a" stroke-width="2.8" />
+      <circle cx="53.5" cy="77" r="4.8" fill="#0f172a" />
+      <circle cx="79.5" cy="77" r="4.8" fill="#0f172a" />
+      <circle cx="55" cy="74.5" r="2" fill="#ffffff" />
+      <circle cx="81" cy="74.5" r="2" fill="#ffffff" />
+      <path d="M57 88 Q65 96 73 88" fill="none" stroke="#4a1c0a" stroke-width="3.8" stroke-linecap="round" />
+    </svg>
+
+    <div class="title-top">A GOTINHA</div>
+    <div class="title-main">VIAJANTE 3D</div>
+
+    <div class="menu-container">
+      <!-- Botão Principal: Trilha Completa -->
+      <button type="button" class="btn-trail-main" onclick="startTrailMode()">
+        <div class="trail-left">
+          <div class="trail-icon-box">🚀</div>
+          <div>
+            <span class="trail-title">JOGAR TRILHA COMPLETA</span>
+            <span class="trail-sub">Fase 1 ➔ Fase 2 ➔ Fase 3 • Aventura Completa</span>
+          </div>
+        </div>
+        <span style="font-size:24px;">▶️</span>
+      </button>
+
+      <div class="section-divider-label">Ou escolha uma fase separada para praticar:</div>
+
+      <!-- Grid com 3 Botões para Jogar Separadamente -->
+      <div class="phases-grid">
+        <button type="button" class="phase-card-btn p1" onclick="startSinglePhase(1)">
+          <div class="phase-card-emoji">🫀</div>
+          <div class="phase-card-title">Fase 1: Corpo Humano</div>
+          <div class="phase-card-desc">Explorar 10 paradas com áudio e desenho</div>
+          <span class="phase-star-tag" id="badge-m1">⭐ Jogar</span>
+        </button>
+
+        <button type="button" class="phase-card-btn p2" onclick="startSinglePhase(2)">
+          <div class="phase-card-emoji">🚇</div>
+          <div class="phase-card-title">Fase 2: Túnel 3D</div>
+          <div class="phase-card-desc">Escolher o caminho certo nas 3 pistas</div>
+          <span class="phase-star-tag" id="badge-m2">⭐ Jogar</span>
+        </button>
+
+        <button type="button" class="phase-card-btn p3" onclick="startSinglePhase(3)">
+          <div class="phase-card-emoji">🧩</div>
+          <div class="phase-card-title">Fase 3: Quiz Visual</div>
+          <div class="phase-card-desc">Responder perguntas ilustradas</div>
+          <span class="phase-star-tag" id="badge-m3">⭐ Jogar</span>
+        </button>
+      </div>
+
+      <!-- Botões Inferiores de Acesso Rápido -->
+      <div class="menu-bottom-row">
+        <button type="button" class="quick-menu-btn" onclick="openPrizesModal()">🏆 Prêmios 3D</button>
+        <button type="button" class="quick-menu-btn" onclick="openAccFromMenu()">♿ Acessibilidade</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       HUD FASE 1: MAPA 3D DO CORPO HUMANO
+       ===================================================================== -->
+  <div id="map-hud">
+    <div class="map-side-legend">
+      <div class="legend-pill"><span class="dot-blue"></span><span>Lado Direito • Pouco O₂</span></div>
+      <div class="legend-pill"><span class="dot-red"></span><span>Lado Esquerdo • Rico em O₂</span></div>
+    </div>
+
+    <div class="map-dpad">
+      <div></div>
+      <button type="button" class="dpad-btn" aria-label="Cima" onpointerdown="setDpad(0, 1)" onpointerup="setDpad(0, 0)" onpointerleave="setDpad(0, 0)">⬆️</button>
+      <div></div>
+      <button type="button" class="dpad-btn" aria-label="Esquerda" onpointerdown="setDpad(-1, 0)" onpointerup="setDpad(0, 0)" onpointerleave="setDpad(0, 0)">⬅️</button>
+      <button type="button" class="dpad-btn" aria-label="Ouvir Parada Atual" onclick="reopenCurrentStopCard()">🔊</button>
+      <button type="button" class="dpad-btn" aria-label="Direita" onpointerdown="setDpad(1, 0)" onpointerup="setDpad(0, 0)" onpointerleave="setDpad(0, 0)">➡️</button>
+      <div></div>
+      <button type="button" class="dpad-btn" aria-label="Baixo" onpointerdown="setDpad(0, -1)" onpointerup="setDpad(0, 0)" onpointerleave="setDpad(0, 0)">⬇️</button>
+      <div></div>
+    </div>
+
+    <div class="map-bottom-bar">
+      <div class="map-progress-strip" id="map-progress-strip"></div>
+      <div class="map-bar-row">
+        <div class="map-target-info">
+          <div class="map-target-icon" id="map-next-icon">🩸</div>
+          <div>
+            <div style="font-size: 11px; font-weight: 900; opacity: 0.75;" id="map-step-label">ETAPA 1 DE 10</div>
+            <div style="font-family: 'Fredoka', sans-serif; font-size: calc(16px * var(--font-scale));" id="map-next-title">
+              Siga a seta: Veias Cavas
+            </div>
+          </div>
+        </div>
+
+        <button type="button" class="btn-small-pill" onclick="snapToCurrentTarget()">🧭 Voltar ao Caminho</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       HUD FASE 2: TÚNEL 3D DAS 3 PASSAGENS
+       ===================================================================== -->
+  <div id="tunnel-hud">
+    <div class="tunnel-top-panel">
+      <div class="tunnel-question-banner">
+        <div class="tunnel-step-tag" id="tunnel-progress-tag">DESAFIO 1 DE 8 • ESCOLHA A PASSAGEM CERTA</div>
+        <div class="tunnel-prompt-text" id="tunnel-prompt-text">Pergunta do túnel</div>
+      </div>
+
+      <div class="tunnel-top-lanes" id="tunnel-top-lanes"></div>
+    </div>
+
+    <div class="tunnel-lane-controls">
+      <button type="button" class="lane-move-btn" onclick="shiftTunnelLane(-1)">⬅️ Pista Esquerda</button>
+      <button type="button" class="lane-move-btn" onclick="shiftTunnelLane(1)">Pista Direita ➡️</button>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       MODAL FASE 1: PARADA EDUCATIVA COM ÁUDIO À PROVA DE FALHAS
+       ===================================================================== -->
+  <div class="modal-backdrop" id="modal-edu-stop">
+    <div class="modal-card">
+      <div class="edu-title-row">
+        <div class="edu-title" id="edu-stop-title">1. Veias Cavas</div>
+        <span class="edu-badge badge-venous" id="edu-stop-badge">Pouco O₂</span>
+      </div>
+
+      <div class="edu-svg-frame" id="edu-stop-svg"></div>
+
+      <p class="edu-body-text" id="edu-stop-text">Explicação clara do órgão.</p>
+
+      <div class="audio-lock-box">
+        <div class="audio-lock-status">
+          <span id="audio-lock-label">🔊 Escute a explicação para liberar o botão...</span>
+          <span id="audio-lock-pct">0%</span>
+        </div>
+        <div class="audio-progress-track">
+          <div class="audio-progress-fill" id="audio-progress-fill"></div>
+        </div>
+      </div>
+
+      <div class="modal-footer-btns">
+        <button type="button" class="btn-secondary-action" onclick="replayEduStopAudio()">🔁 Ouvir Novamente</button>
+        <button type="button" class="btn-primary-action" id="btn-edu-continue" disabled onclick="confirmEduStopAndContinue()">
+          🔊 Escutando explicação...
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       MODAL FASE 2A: PERGUNTA PRÉVIA ANTES DE A GOTINHA ANDAR NO TÚNEL
+       ===================================================================== -->
+  <div class="modal-backdrop" id="modal-tunnel-pre">
+    <div class="modal-card" style="text-align:center;">
+      <div class="edu-title-row" style="justify-content:center;">
+        <span class="edu-badge badge-venous" id="tpre-badge">Desafio 1 de 8</span>
+      </div>
+      <div class="edu-svg-frame" id="tpre-svg"></div>
+      <h2 class="edu-title" style="justify-content:center;">Para onde a Gotinha deve ir?</h2>
+      <p class="edu-body-text" id="tpre-question">Pergunta</p>
+
+      <div class="modal-footer-btns" style="justify-content:center;">
+        <button type="button" class="btn-secondary-action" onclick="speakTunnelPreQuestion()">🔊 Ouvir Pergunta</button>
+        <button type="button" class="btn-primary-action" onclick="beginTunnelRunSegment()">
+          ▶ Iniciar e Escolher Caminho
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       MODAL FASE 2B: FEEDBACK DAS 3 PASSAGENS
+       ===================================================================== -->
+  <div class="modal-backdrop" id="modal-tunnel-feedback">
+    <div class="modal-card" style="text-align:center;">
+      <div class="edu-svg-frame" id="tf-svg"></div>
+      <h2 class="edu-title" id="tf-title" style="justify-content:center;">Muito bem! Você está no caminho certo!</h2>
+      <p class="edu-body-text" id="tf-text">Explicação do caminho.</p>
+
+      <div class="modal-footer-btns" style="justify-content:center;">
+        <button type="button" class="btn-secondary-action" onclick="speakTunnelFeedback()">🔁 Ouvir</button>
+        <button type="button" class="btn-primary-action" id="tf-action-btn" onclick="handleTunnelFeedbackContinue()">
+          Próxima Passagem ➡️
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       MODAL FASE 3: QUIZ VISUAL SEPARADO (3 QUADRADOS LADO A LADO)
+       ===================================================================== -->
+  <div class="modal-backdrop" id="modal-quiz">
+    <div class="modal-card quiz-wide">
+      <div class="edu-title-row">
+        <div class="edu-title">🧩 Quiz Visual</div>
+        <span class="edu-badge badge-arterial" id="quiz-step-badge">Pergunta 1 de 5 • Sem Pressa</span>
+      </div>
+
+      <p class="edu-body-text" id="quiz-question-text" style="font-size:calc(17px * var(--font-scale));">Pergunta</p>
+
+      <div class="quiz-squares-grid" id="quiz-options-grid"></div>
+
+      <div id="quiz-hint-banner" style="display:none; padding:10px 12px; border-radius:14px; border:2.5px solid var(--card-border); background:#e0f2fe; color:#0c4a6e; font-weight:800; font-size:calc(14.5px * var(--font-scale));"></div>
+
+      <div class="modal-footer-btns">
+        <button type="button" class="btn-secondary-action" onclick="speakCurrentQuiz()">🔊 Ler Pergunta e Opções</button>
+        <button type="button" class="btn-primary-action" id="btn-quiz-next" style="display:none;" onclick="advanceQuizQuestion()">
+          Próxima Pergunta ➡️
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       MODAL DE CONCLUSÃO DE FASE / VITÓRIA DA TRILHA
+       ===================================================================== -->
+  <div class="modal-backdrop" id="modal-phase-complete">
+    <div class="modal-card" style="text-align:center;">
+      <div style="font-size:52px;" id="pc-emoji">🏆</div>
+      <h2 class="edu-title" id="pc-title" style="justify-content:center;">Parabéns! Fase Concluída!</h2>
+      <p class="edu-body-text" id="pc-text">Você completou esta etapa com sucesso!</p>
+
+      <div style="display:flex; flex-direction:column; gap:9px; margin-top:4px;">
+        <button type="button" class="btn-primary-action" id="pc-btn-next" onclick="handlePhaseCompleteNext()">
+          ➡️ Ir para Próxima Fase
+        </button>
+        <button type="button" class="btn-secondary-action" id="pc-btn-replay" onclick="restartCurrentPhase()">
+          🔄 Jogar Novamente
+        </button>
+        <button type="button" class="btn-secondary-action" onclick="openPrizesModal()">
+          🏆 Ver Prêmios 3D
+        </button>
+        <button type="button" class="quick-menu-btn" onclick="returnToMenu()">
+          🏠 Voltar ao Menu Inicial
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       PAINEL DA ANIMAÇÃO FINAL (CELEBRAÇÃO AO FINALIZAR AS 3 FASES)
+       ===================================================================== -->
+  <div id="finale-overlay">
+    <div class="finale-card">
+      <div class="finale-header-row">
+        <svg class="finale-svg-badge" viewBox="0 0 130 130">
+          <!-- Estrelinhas e Oxigênio celebrando -->
+          <circle cx="20" cy="34" r="9" fill="#38bdf8" stroke="#4a1c0a" stroke-width="3" />
+          <circle cx="110" cy="34" r="9" fill="#38bdf8" stroke="#4a1c0a" stroke-width="3" />
+          <polygon points="65,4 69,14 80,14 71,20 74,30 65,24 56,30 59,20 50,14 61,14" fill="#facc15" stroke="#4a1c0a" stroke-width="2.5" />
+          <!-- Gotinha Heroína Vermelha Oxigenada -->
+          <path d="M65 26 C65 26 102 64 102 88 C102 108 86 122 65 122 C44 122 28 108 28 88 C28 64 65 26 65 26 Z"
+                fill="#f43f5e" stroke="#4a1c0a" stroke-width="4.5" />
+          <ellipse cx="49" cy="62" rx="6" ry="12" transform="rotate(-22 49 62)" fill="#ffffff" opacity="0.5" />
+          <circle cx="53" cy="84" r="7.5" fill="#ffffff" stroke="#4a1c0a" stroke-width="2.5" />
+          <circle cx="77" cy="84" r="7.5" fill="#ffffff" stroke="#4a1c0a" stroke-width="2.5" />
+          <circle cx="54" cy="85" r="4" fill="#0f172a" />
+          <circle cx="78" cy="85" r="4" fill="#0f172a" />
+          <path d="M56 96 Q65 105 74 96" fill="none" stroke="#4a1c0a" stroke-width="3.8" stroke-linecap="round" />
+        </svg>
+
+        <div>
+          <span class="edu-badge badge-arterial">🏆 Missão Completa • 3 Fases Concluídas!</span>
+          <h2 class="edu-title" style="margin-top:4px;">Parabéns! Percurso Completo!</h2>
+          <p class="edu-body-text" id="finale-summary-text" style="font-size:calc(14px * var(--font-scale));margin-top:2px;">
+            A Gotinha Viajante completou toda a circulação pulmonar e sistêmica e levou oxigênio para todo o corpo!
+          </p>
+        </div>
+      </div>
+
+      <div class="finale-actions-grid">
+        <button type="button" class="btn-secondary-action" onclick="replayFinaleAnimation()">🎉 Celebrar de Novo</button>
+        <button type="button" class="btn-secondary-action" onclick="openPrizesModal()">🏆 Ver Prêmios 3D</button>
+        <button type="button" class="btn-primary-action" style="min-width:0;" onclick="startTrailMode()">🚀 Jogar Trilha Novamente</button>
+        <button type="button" class="quick-menu-btn" onclick="returnToMenu()">🏠 Menu Inicial</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       MODAL DE PRÊMIOS 3D EQUIPÁVEIS
+       ===================================================================== -->
+  <div class="modal-backdrop" id="modal-prizes">
+    <div class="modal-card">
+      <div class="edu-title-row">
+        <div class="edu-title">🏆 Prêmios 3D da Gotinha</div>
+        <span class="edu-badge badge-arterial">Saldo: <span id="prizes-o2-balance">0</span> O₂</span>
+      </div>
+      <p style="font-size:calc(13px * var(--font-scale)); font-weight:800;">
+        Ganhe Oxigênio (O₂) explorando o corpo, escolhendo passagens e respondendo o quiz para equipar acessórios 3D!
+      </p>
+      <div id="prizes-list-container" style="display:flex; flex-direction:column; gap:8px;"></div>
+      <button type="button" class="btn-primary-action" onclick="closePrizesModal()">✅ Fechar</button>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       MODAL DE PAUSA E ACESSIBILIDADE TEA (2 ABAS: JOGO & ACESSIBILIDADE)
+       ===================================================================== -->
+  <div class="modal-backdrop" id="modal-pause">
+    <div class="modal-card">
+      <div class="edu-title-row">
+        <div class="edu-title">⏸️ Pausa & Conforto TEA</div>
+        <button type="button" class="btn-small-pill" onclick="closePauseModal()">✕ Fechar</button>
+      </div>
+
+      <div class="pause-tabs-row">
+        <button type="button" class="pause-tab-btn active" id="tab-btn-game" onclick="switchPauseTab('game')">🎮 Jogo</button>
+        <button type="button" class="pause-tab-btn" id="tab-btn-acc" onclick="switchPauseTab('acc')">♿ Acessibilidade TEA</button>
+      </div>
+
+      <!-- ABA 1: JOGO -->
+      <div id="pause-panel-game" style="display:flex; flex-direction:column; gap:10px;">
+        <button type="button" class="btn-primary-action" onclick="closePauseModal()">▶️ Retomar Jogo</button>
+        <button type="button" class="btn-secondary-action" id="btn-pause-restart" onclick="restartCurrentPhase()">🔄 Reiniciar Fase</button>
+        <button type="button" class="quick-menu-btn" onclick="returnToMenu()">🏠 Voltar para o Menu Inicial</button>
+      </div>
+
+      <!-- ABA 2: ACESSIBILIDADE TEA -->
+      <div id="pause-panel-acc" style="display:none; flex-direction:column; gap:8px;">
+        <div class="acc-control-row">
+          <span>🔇 Remover Todo Som</span>
+          <button type="button" class="btn-small-pill" id="acc-mute-all-btn" onclick="toggleAllSound()">Som Ativo</button>
+        </div>
+        <div class="acc-control-row">
+          <span>🗣️ Narração por Voz</span>
+          <button type="button" class="btn-small-pill" id="acc-voice-btn" onclick="toggleVoiceAuto()">Ligada</button>
+        </div>
+        <div class="acc-control-row">
+          <span>🎵 Música Calma de Fundo</span>
+          <button type="button" class="btn-small-pill" id="acc-music-btn" onclick="toggleMusic()">Ligada</button>
+        </div>
+        <div class="acc-control-row">
+          <span>☀️ Brilho (<span id="lbl-brightness">100%</span>)</span>
+          <input type="range" min="60" max="130" value="100" id="slider-brightness" oninput="updateBrightness(this.value)" />
+        </div>
+        <div class="acc-control-row">
+          <span>🌗 Contraste (<span id="lbl-contrast">100%</span>)</span>
+          <input type="range" min="80" max="140" value="100" id="slider-contrast" oninput="updateContrast(this.value)" />
+        </div>
+        <div class="acc-control-row">
+          <span>⬛ Alto Contraste TEA</span>
+          <button type="button" class="btn-small-pill" id="acc-hc-btn" onclick="toggleHighContrast()">Desligado</button>
+        </div>
+        <div class="acc-control-row">
+          <span>🌿 Reduzir Movimento</span>
+          <button type="button" class="btn-small-pill" id="acc-motion-btn" onclick="toggleReduceMotion()">Desligado</button>
+        </div>
+        <div class="acc-control-row">
+          <span>🔤 Texto Ampliado (A+)</span>
+          <button type="button" class="btn-small-pill" id="acc-text-btn" onclick="toggleLargeText()">Normal</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- THREE.JS VIA CDN -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script>
+    // =========================================================================
+    // 1. DESENHOS ILUSTRATIVOS EXCLUSIVOS EM SVG PARA CADA ÓRGÃO / ETAPA
+    // =========================================================================
+    const ORGAN_SVGS = {
+      veias_cavas: `
+        <svg viewBox="0 0 280 130" width="100%" height="100%">
+          <rect x="8" y="8" width="264" height="114" rx="16" fill="#eef2ff" stroke="#4f46e5" stroke-width="3"/>
+          <rect x="52" y="24" width="22" height="84" rx="11" fill="#6366f1"/>
+          <rect x="52" y="56" width="90" height="22" rx="11" fill="#6366f1"/>
+          <path d="M170 46 C170 34 190 34 190 46 C190 34 210 34 210 46 C210 66 190 80 190 80 C190 80 170 66 170 46 Z" fill="#fda4af" stroke="#4a1c0a" stroke-width="3"/>
+          <path d="M126 67 L158 67 M148 59 L158 67 L148 75" stroke="#eab308" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+          <circle cx="96" cy="67" r="10" fill="#4f46e5" stroke="#ffffff" stroke-width="2.5"/>
+          <text x="140" y="21" font-family="Nunito" font-size="12.5" font-weight="900" fill="#312e81" text-anchor="middle">Veias Cavas trazem sangue ao Coração</text>
+        </svg>`,
+      atrio_direito: `
+        <svg viewBox="0 0 280 130" width="100%" height="100%">
+          <rect x="8" y="8" width="264" height="114" rx="16" fill="#eef2ff" stroke="#4f46e5" stroke-width="3"/>
+          <rect x="85" y="28" width="110" height="86" rx="22" fill="#ffe4e6" stroke="#4a1c0a" stroke-width="3"/>
+          <line x1="140" y1="28" x2="140" y2="114" stroke="#4a1c0a" stroke-width="3"/>
+          <rect x="91" y="34" width="44" height="36" rx="10" fill="#6366f1"/>
+          <circle cx="113" cy="52" r="9" fill="#ffffff"/>
+          <text x="140" y="21" font-family="Nunito" font-size="12.5" font-weight="900" fill="#312e81" text-anchor="middle">Átrio Direito: Câmara Superior Direita</text>
+        </svg>`,
+      ventriculo_direito: `
+        <svg viewBox="0 0 280 130" width="100%" height="100%">
+          <rect x="8" y="8" width="264" height="114" rx="16" fill="#eef2ff" stroke="#4f46e5" stroke-width="3"/>
+          <rect x="85" y="28" width="110" height="86" rx="22" fill="#ffe4e6" stroke="#4a1c0a" stroke-width="3"/>
+          <line x1="140" y1="28" x2="140" y2="114" stroke="#4a1c0a" stroke-width="3"/>
+          <rect x="91" y="74" width="44" height="35" rx="10" fill="#4f46e5"/>
+          <path d="M113 44 L113 68 M106 61 L113 68 L120 61" stroke="#eab308" stroke-width="4" stroke-linecap="round" fill="none"/>
+          <text x="140" y="21" font-family="Nunito" font-size="12.5" font-weight="900" fill="#312e81" text-anchor="middle">Ventrículo Direito: Impulsiona aos Pulmões</text>
+        </svg>`,
+      arterias_pulmonares: `
+        <svg viewBox="0 0 280 130" width="100%" height="100%">
+          <rect x="8" y="8" width="264" height="114" rx="16" fill="#eef2ff" stroke="#4f46e5" stroke-width="3"/>
+          <path d="M140 96 L140 60 L72 44 M140 60 L208 44" stroke="#6366f1" stroke-width="14" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+          <ellipse cx="56" cy="54" rx="22" ry="30" fill="#fbcfe8" stroke="#be185d" stroke-width="2.5"/>
+          <ellipse cx="224" cy="54" rx="22" ry="30" fill="#fbcfe8" stroke="#be185d" stroke-width="2.5"/>
+          <text x="140" y="21" font-family="Nunito" font-size="12.5" font-weight="900" fill="#312e81" text-anchor="middle">Artérias Pulmonares: Saem rumo aos Pulmões</text>
+        </svg>`,
+      pulmoes: `
+        <svg viewBox="0 0 280 130" width="100%" height="100%">
+          <rect x="8" y="8" width="264" height="114" rx="16" fill="#ecfeff" stroke="#0891b2" stroke-width="3"/>
+          <ellipse cx="92" cy="70" rx="34" ry="38" fill="#f9a8d4" stroke="#9d174d" stroke-width="3"/>
+          <ellipse cx="188" cy="70" rx="34" ry="38" fill="#f9a8d4" stroke="#9d174d" stroke-width="3"/>
+          <circle cx="92" cy="64" r="12" fill="#38bdf8" stroke="#fff" stroke-width="2"/>
+          <text x="92" y="68" font-family="Nunito" font-size="10" font-weight="900" fill="#fff" text-anchor="middle">O₂</text>
+          <circle cx="188" cy="64" r="12" fill="#38bdf8" stroke="#fff" stroke-width="2"/>
+          <text x="188" y="68" font-family="Nunito" font-size="10" font-weight="900" fill="#fff" text-anchor="middle">O₂</text>
+          <text x="140" y="21" font-family="Nunito" font-size="12.5" font-weight="900" fill="#155e75" text-anchor="middle">Pulmões: Troca Gasosa! Recebe Oxigênio</text>
+        </svg>`,
+      veias_pulmonares: `
+        <svg viewBox="0 0 280 130" width="100%" height="100%">
+          <rect x="8" y="8" width="264" height="114" rx="16" fill="#fff1f2" stroke="#e11d48" stroke-width="3"/>
+          <ellipse cx="54" cy="66" rx="22" ry="30" fill="#fbcfe8" stroke="#be185d" stroke-width="2.5"/>
+          <path d="M76 66 L176 66" stroke="#f43f5e" stroke-width="14" stroke-linecap="round"/>
+          <path d="M196 50 C196 38 214 38 214 50 C214 38 232 38 232 50 C232 68 214 82 214 82 C214 82 196 68 196 50 Z" fill="#f43f5e" stroke="#4a1c0a" stroke-width="2.5"/>
+          <circle cx="126" cy="66" r="10" fill="#e11d48" stroke="#fff" stroke-width="2.5"/>
+          <text x="140" y="21" font-family="Nunito" font-size="12.5" font-weight="900" fill="#9f1239" text-anchor="middle">Veias Pulmonares: Trazem Sangue Oxigenado</text>
+        </svg>`,
+      atrio_esquerdo: `
+        <svg viewBox="0 0 280 130" width="100%" height="100%">
+          <rect x="8" y="8" width="264" height="114" rx="16" fill="#fff1f2" stroke="#e11d48" stroke-width="3"/>
+          <rect x="85" y="28" width="110" height="86" rx="22" fill="#ffe4e6" stroke="#4a1c0a" stroke-width="3"/>
+          <line x1="140" y1="28" x2="140" y2="114" stroke="#4a1c0a" stroke-width="3"/>
+          <rect x="145" y="34" width="44" height="36" rx="10" fill="#f43f5e"/>
+          <circle cx="167" cy="52" r="9" fill="#ffffff"/>
+          <text x="140" y="21" font-family="Nunito" font-size="12.5" font-weight="900" fill="#9f1239" text-anchor="middle">Átrio Esquerdo: Câmara Superior Esquerda</text>
+        </svg>`,
+      ventriculo_esquerdo: `
+        <svg viewBox="0 0 280 130" width="100%" height="100%">
+          <rect x="8" y="8" width="264" height="114" rx="16" fill="#fff1f2" stroke="#e11d48" stroke-width="3"/>
+          <rect x="85" y="28" width="110" height="86" rx="22" fill="#ffe4e6" stroke="#4a1c0a" stroke-width="3"/>
+          <line x1="140" y1="28" x2="140" y2="114" stroke="#4a1c0a" stroke-width="3"/>
+          <rect x="145" y="74" width="44" height="35" rx="10" fill="#e11d48"/>
+          <path d="M167 44 L167 68 M160 61 L167 68 L174 61" stroke="#eab308" stroke-width="4" stroke-linecap="round" fill="none"/>
+          <text x="140" y="21" font-family="Nunito" font-size="12.5" font-weight="900" fill="#9f1239" text-anchor="middle">Ventrículo Esquerdo: Impulsiona para o Corpo</text>
+        </svg>`,
+      aorta: `
+        <svg viewBox="0 0 280 130" width="100%" height="100%">
+          <rect x="8" y="8" width="264" height="114" rx="16" fill="#fff1f2" stroke="#e11d48" stroke-width="3"/>
+          <path d="M105 98 L105 56 C105 34 155 34 155 56 L155 104" stroke="#f43f5e" stroke-width="18" stroke-linecap="round" fill="none"/>
+          <circle cx="130" cy="40" r="10" fill="#e11d48" stroke="#fff" stroke-width="2.5"/>
+          <text x="140" y="21" font-family="Nunito" font-size="12.5" font-weight="900" fill="#9f1239" text-anchor="middle">Artéria Aorta: Leva Sangue Oxigenado ao Corpo</text>
+        </svg>`,
+      tecidos: `
+        <svg viewBox="0 0 280 130" width="100%" height="100%">
+          <rect x="8" y="8" width="264" height="114" rx="16" fill="#f3e8ff" stroke="#7e22ce" stroke-width="3"/>
+          <circle cx="80" cy="70" r="24" fill="#e9d5ff" stroke="#6b21a8" stroke-width="3"/>
+          <circle cx="200" cy="70" r="24" fill="#e9d5ff" stroke="#6b21a8" stroke-width="3"/>
+          <circle cx="140" cy="70" r="14" fill="#a855f7" stroke="#ffffff" stroke-width="2.5"/>
+          <circle cx="110" cy="48" r="9" fill="#38bdf8"/>
+          <text x="110" y="51" font-family="Nunito" font-size="8" font-weight="900" fill="#fff" text-anchor="middle">O₂</text>
+          <text x="140" y="21" font-family="Nunito" font-size="12.5" font-weight="900" fill="#581c87" text-anchor="middle">Tecidos: Entrega Oxigênio às Células!</text>
+        </svg>`
+    };
+
+    // =========================================================================
+    // 2. ROTEIRO CIENTÍFICO COMPLETO DAS 10 ETAPAS (FASE 1: MAPA DO CORPO)
+    // =========================================================================
+    const CIRCULATION_STEPS = [
+      {
+        id: 'veias_cavas',
+        title: '1. Veias Cavas (Partida)',
+        icon: '🔵',
+        oxygen: 'low',
+        badge: 'Pouco O₂ • Chega ao Coração',
+        text: 'As Veias Cavas trazem o sangue com pouco oxigênio do corpo até o coração.',
+        pos: new THREE.Vector3(-0.34, 1.82, 0.36)
+      },
+      {
+        id: 'atrio_direito',
+        title: '2. Átrio Direito',
+        icon: '💜',
+        oxygen: 'low',
+        badge: 'Lado Direito • Pouco O₂',
+        text: 'O Átrio Direito recebe o sangue das Veias Cavas na parte superior direita do coração.',
+        pos: new THREE.Vector3(-0.24, 1.35, 0.36)
+      },
+      {
+        id: 'ventriculo_direito',
+        title: '3. Ventrículo Direito',
+        icon: '💙',
+        oxygen: 'low',
+        badge: 'Lado Direito • Pouco O₂',
+        text: 'O lado direito do coração envia sangue aos pulmões. O Ventrículo Direito impulsiona a Gotinha para cima!',
+        pos: new THREE.Vector3(-0.22, 0.97, 0.36)
+      },
+      {
+        id: 'arterias_pulmonares',
+        title: '4. Artérias Pulmonares',
+        icon: '➡️',
+        oxygen: 'low',
+        badge: 'Sai do Coração • Pouco O₂',
+        text: 'Artérias sempre saem do coração! As Artérias Pulmonares levam sangue com pouco oxigênio até os pulmões.',
+        pos: new THREE.Vector3(-0.56, 1.55, 0.36)
+      },
+      {
+        id: 'pulmoes',
+        title: '5. Pulmões (Troca Gasosa)',
+        icon: '🫁',
+        oxygen: 'high',
+        badge: 'Recebe O₂! • Fica Vermelha',
+        text: 'Nos Pulmões, a Gotinha libera gás carbônico, absorve Oxigênio (O₂) e fica vermelhinha!',
+        pos: new THREE.Vector3(-0.82, 1.25, 0.36)
+      },
+      {
+        id: 'veias_pulmonares',
+        title: '6. Veias Pulmonares',
+        icon: '⬅️',
+        oxygen: 'high',
+        badge: 'Chega ao Coração • Rico em O₂',
+        text: 'Veias sempre chegam ao coração! As Veias Pulmonares trazem sangue rico em oxigênio dos pulmões.',
+        pos: new THREE.Vector3(0.56, 1.18, 0.36)
+      },
+      {
+        id: 'atrio_esquerdo',
+        title: '7. Átrio Esquerdo',
+        icon: '❤️',
+        oxygen: 'high',
+        badge: 'Lado Esquerdo • Rico em O₂',
+        text: 'Depois de receber oxigênio nos pulmões, o sangue retorna ao Átrio Esquerdo do coração.',
+        pos: new THREE.Vector3(0.24, 1.35, 0.36)
+      },
+      {
+        id: 'ventriculo_esquerdo',
+        title: '8. Ventrículo Esquerdo',
+        icon: '💓',
+        oxygen: 'high',
+        badge: 'Lado Esquerdo • Rico em O₂',
+        text: 'O Ventrículo Esquerdo impulsiona com força o sangue oxigenado para todo o corpo!',
+        pos: new THREE.Vector3(0.22, 0.97, 0.36)
+      },
+      {
+        id: 'aorta',
+        title: '9. Artéria Aorta',
+        icon: '🚀',
+        oxygen: 'high',
+        badge: 'Sai do Coração • Rico em O₂',
+        text: 'A Artéria Aorta sai do coração levando sangue rico em oxigênio para os órgãos e tecidos.',
+        pos: new THREE.Vector3(0.12, 1.78, 0.36)
+      },
+      {
+        id: 'tecidos',
+        title: '10. Tecidos do Corpo',
+        icon: '🧍',
+        oxygen: 'transition',
+        badge: 'Entrega O₂ • Ciclo Completo!',
+        text: 'Nos Tecidos do Corpo, a Gotinha entrega oxigênio às células, coleta gás carbônico e completa o ciclo!',
+        pos: new THREE.Vector3(0.0, -0.58, 0.36)
+      }
+    ];
+
+    // =========================================================================
+    // 3. DESAFIOS DA FASE 2: TÚNEL 3D DAS 3 PASSAGENS
+    // =========================================================================
+    const TUNNEL_CHALLENGES = [
+      {
+        prompt: 'Por onde o sangue com pouco oxigênio chega ao coração vindo do corpo?',
+        correctLane: 1,
+        organKey: 'veias_cavas',
+        lanes: [
+          { icon: '🚀', label: 'Artéria Aorta' },
+          { icon: '🔵', label: 'Veias Cavas' },
+          { icon: '🫁', label: 'Pulmões' }
+        ],
+        winText: 'As Veias Cavas trazem o sangue com pouco oxigênio do corpo até o Átrio Direito!',
+        wrongHint: 'Lembre-se: as Veias Cavas chegam do corpo trazendo sangue ao lado direito do coração.'
+      },
+      {
+        prompt: 'Após entrar pelo Átrio Direito, para qual câmara inferior a Gotinha desce?',
+        correctLane: 0,
+        organKey: 'ventriculo_direito',
+        lanes: [
+          { icon: '💙', label: 'Ventrículo Direito' },
+          { icon: '❤️', label: 'Átrio Esquerdo' },
+          { icon: '🧍', label: 'Tecidos do Corpo' }
+        ],
+        winText: 'O sangue passa do Átrio Direito para o Ventrículo Direito no lado direito do coração!',
+        wrongHint: 'O sangue continua no lado direito do coração, descendo para o Ventrículo Direito.'
+      },
+      {
+        prompt: 'Por qual vaso a Gotinha sai do Ventrículo Direito rumo aos Pulmões?',
+        correctLane: 2,
+        organKey: 'arterias_pulmonares',
+        lanes: [
+          { icon: '⬅️', label: 'Veias Pulmonares' },
+          { icon: '🚀', label: 'Artéria Aorta' },
+          { icon: '➡️', label: 'Artérias Pulmonares' }
+        ],
+        winText: 'Artérias sempre saem do coração! As Artérias Pulmonares levam sangue aos pulmões.',
+        wrongHint: 'Vasos que saem do coração são artérias: escolha as Artérias Pulmonares.'
+      },
+      {
+        prompt: 'Onde ocorre a troca gasosa para a Gotinha receber Oxigênio (O₂)?',
+        correctLane: 1,
+        organKey: 'pulmoes',
+        lanes: [
+          { icon: '💜', label: 'Átrio Direito' },
+          { icon: '🫁', label: 'Pulmões' },
+          { icon: '🔵', label: 'Veias Cavas' }
+        ],
+        winText: 'Nos Pulmões, a Gotinha absorve Oxigênio (O₂) e fica vermelha!',
+        wrongHint: 'Quando respiramos, o oxigênio entra nos Pulmões!'
+      },
+      {
+        prompt: 'Depois de pegar oxigênio nos pulmões, qual vaso traz a Gotinha ao coração?',
+        correctLane: 0,
+        organKey: 'veias_pulmonares',
+        lanes: [
+          { icon: '⬅️', label: 'Veias Pulmonares' },
+          { icon: '➡️', label: 'Artérias Pulmonares' },
+          { icon: '💙', label: 'Ventrículo Direito' }
+        ],
+        winText: 'Veias sempre chegam ao coração! As Veias Pulmonares trazem sangue oxigenado dos pulmões.',
+        wrongHint: 'Vasos que chegam ao coração são veias: escolha as Veias Pulmonares.'
+      },
+      {
+        prompt: 'Em qual lado do coração a Gotinha chega após voltar dos pulmões?',
+        correctLane: 2,
+        organKey: 'atrio_esquerdo',
+        lanes: [
+          { icon: '💜', label: 'Átrio Direito' },
+          { icon: '💙', label: 'Ventrículo Direito' },
+          { icon: '❤️', label: 'Átrio Esquerdo' }
+        ],
+        winText: 'O sangue rico em oxigênio retorna ao Átrio Esquerdo no lado esquerdo do coração!',
+        wrongHint: 'O sangue oxigenado volta para o lado esquerdo do coração: Átrio Esquerdo.'
+      },
+      {
+        prompt: 'Qual câmara esquerda bombeia sangue oxigenado com força para o corpo?',
+        correctLane: 1,
+        organKey: 'ventriculo_esquerdo',
+        lanes: [
+          { icon: '🔵', label: 'Veias Cavas' },
+          { icon: '💓', label: 'Ventrículo Esquerdo' },
+          { icon: '🫁', label: 'Pulmões' }
+        ],
+        winText: 'O Ventrículo Esquerdo impulsiona o sangue rico em oxigênio para todo o corpo!',
+        wrongHint: 'A câmara forte do lado esquerdo do coração é o Ventrículo Esquerdo.'
+      },
+      {
+        prompt: 'Por qual grande artéria o sangue oxigenado vai até os Tecidos do Corpo?',
+        correctLane: 0,
+        organKey: 'aorta',
+        lanes: [
+          { icon: '🚀', label: 'Artéria Aorta' },
+          { icon: '➡️', label: 'Artérias Pulmonares' },
+          { icon: '💜', label: 'Átrio Direito' }
+        ],
+        winText: 'A Artéria Aorta leva o sangue oxigenado do Ventrículo Esquerdo para todo o corpo!',
+        wrongHint: 'A maior artéria que sai do lado esquerdo do coração é a Artéria Aorta.'
+      }
+    ];
+
+    // =========================================================================
+    // 4. PERGUNTAS DA FASE 3: QUIZ VISUAL (3 OPÇÕES COM DESENHO PARA EMBARALHAR)
+    // =========================================================================
+    const QUIZ_QUESTIONS = [
+      {
+        q: '1. Onde a Gotinha recebe Oxigênio (O₂) e muda de azul para vermelha?',
+        options: [
+          { label: 'Nos Pulmões', organKey: 'pulmoes', ok: true },
+          { label: 'Nas Veias Cavas', organKey: 'veias_cavas', ok: false },
+          { label: 'No Átrio Direito', organKey: 'atrio_direito', ok: false }
+        ],
+        hint: 'Quando respiramos, o Oxigênio (O₂) entra nos Pulmões e deixa a Gotinha vermelhinha!'
+      },
+      {
+        q: '2. Qual câmara envia sangue com pouco oxigênio rumo aos pulmões?',
+        options: [
+          { label: 'Ventrículo Direito', organKey: 'ventriculo_direito', ok: true },
+          { label: 'Ventrículo Esquerdo', organKey: 'ventriculo_esquerdo', ok: false },
+          { label: 'Artéria Aorta', organKey: 'aorta', ok: false }
+        ],
+        hint: 'O lado direito do coração envia sangue aos pulmões pelo Ventrículo Direito!'
+      },
+      {
+        q: '3. Qual vaso leva sangue pouco oxigenado do coração até os pulmões?',
+        options: [
+          { label: 'Artérias Pulmonares', organKey: 'arterias_pulmonares', ok: true },
+          { label: 'Veias Pulmonares', organKey: 'veias_pulmonares', ok: false },
+          { label: 'Tecidos do Corpo', organKey: 'tecidos', ok: false }
+        ],
+        hint: 'Artérias sempre saem do coração! As Artérias Pulmonares vão até os pulmões.'
+      },
+      {
+        q: '4. Qual grande artéria leva sangue rico em oxigênio para todo o corpo?',
+        options: [
+          { label: 'Artéria Aorta', organKey: 'aorta', ok: true },
+          { label: 'Veias Cavas', organKey: 'veias_cavas', ok: false },
+          { label: 'Átrio Direito', organKey: 'atrio_direito', ok: false }
+        ],
+        hint: 'A Artéria Aorta sai do Ventrículo Esquerdo distribuindo oxigênio para o corpo!'
+      },
+      {
+        q: '5. Onde a Gotinha entrega Oxigênio (O₂) às células do corpo?',
+        options: [
+          { label: 'Nos Tecidos do Corpo', organKey: 'tecidos', ok: true },
+          { label: 'Nos Pulmões', organKey: 'pulmoes', ok: false },
+          { label: 'No Átrio Esquerdo', organKey: 'atrio_esquerdo', ok: false }
+        ],
+        hint: 'Nos Tecidos do Corpo, as células recebem Oxigênio (O₂) para terem energia!'
+      }
+    ];
+
+    // =========================================================================
+    // 5. PRÊMIOS 3D EQUIPÁVEIS E PERSISTÊNCIA (LOCALSTORAGE)
+    // =========================================================================
+    const PRIZES_CATALOG = [
+      { id: 'glasses', name: 'Óculos Estrela 3D', cost: 25, emoji: '🤩', desc: 'Armação dourada em formato de estrela' },
+      { id: 'crown', name: 'Coroa Real Cravejada', cost: 60, emoji: '👑', desc: 'Coroa de 6 pontas com rubis e safiras' },
+      { id: 'aura', name: 'Aura Estelar Orbital', cost: 120, emoji: '✨', desc: 'Duplo anel com 6 estrelinhas girando' },
+      { id: 'shield', name: 'Super Escudo Cristalino', cost: 200, emoji: '🛡️', desc: 'Bolha protetora luminosa ao redor' }
+    ];
+
+    const progressState = {
+      o2Bank: 30,
+      mapDone: false,
+      tunnelDone: false,
+      quizDone: false,
+      equipped: { glasses: false, crown: false, aura: false, shield: false }
+    };
+
+    try {
+      const saved = JSON.parse(localStorage.getItem('gotinha_biodesign_v4') || '{}');
+      if (typeof saved.o2Bank === 'number') progressState.o2Bank = saved.o2Bank;
+      if (typeof saved.mapDone === 'boolean') progressState.mapDone = saved.mapDone;
+      if (typeof saved.tunnelDone === 'boolean') progressState.tunnelDone = saved.tunnelDone;
+      if (typeof saved.quizDone === 'boolean') progressState.quizDone = saved.quizDone;
+      if (saved.equipped) Object.assign(progressState.equipped, saved.equipped);
+    } catch (e) {}
+
+    function saveProgress() {
+      try {
+        localStorage.setItem('gotinha_biodesign_v4', JSON.stringify(progressState));
+      } catch (e) {}
+      document.getElementById('hud-o2-value').textContent = progressState.o2Bank;
+      document.getElementById('badge-m1').textContent = progressState.mapDone ? '🌟 Concluído' : '⭐ Jogar';
+      document.getElementById('badge-m2').textContent = progressState.tunnelDone ? '🌟 Concluído' : '⭐ Jogar';
+      document.getElementById('badge-m3').textContent = progressState.quizDone ? '🌟 Concluído' : '⭐ Jogar';
+    }
+
+    function addOxygenPoints(pts) {
+      progressState.o2Bank += pts;
+      saveProgress();
+    }
+
+    const state = {
+      screen: 'menu',
+      playMode: 'trail',
+      currentPhaseNum: 1,
+      finaleVariant: 'single', // 'single' (conclusão de fase) | 'grand_trail' (trilha inteira)
+      isPaused: false,
+      allSoundMuted: false,
+      voiceAuto: true,
+      musicOn: true,
+      highContrast: false,
+      reduceMotion: false,
+      largeText: false,
+      brightness: 100,
+      contrast: 100,
+      mapStepIdx: 0,
+      mapStopOpen: false,
+      mapAudioUnlocked: false,
+      dpadX: 0,
+      dpadY: 0,
+      tunnelChallengeIdx: 0,
+      tunnelLane: 1,
+      tunnelGateZ: -24,
+      tunnelPhase: 'pre_question',
+      tunnelLastResultOk: false,
+      quizIdx: 0,
+      quizCurrentOptions: []
+    };
+
+    // =========================================================================
+    // 6. ÁUDIO SUAVE, MÚSICA CALMA E NARRAÇÃO SINCRONIZADA (SEM CORTES)
+    // =========================================================================
+    let audioCtx = null;
+    let musicStep = 0;
+    const CALM_NOTES = [261.63, 293.66, 329.63, 392.00, 440.00, 523.25, 440.00, 392.00];
+
+    function initAudio() {
+      try {
+        if (!audioCtx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (AC) audioCtx = new AC();
+        }
+        if (audioCtx && audioCtx.state === 'suspended') {
+          audioCtx.resume();
+        }
+      } catch (e) {}
+    }
+
+    setInterval(function () {
+      if (state.allSoundMuted || !state.musicOn || state.isPaused || !audioCtx || audioCtx.state !== 'running') return;
+      try {
+        const now = audioCtx.currentTime;
+        const freq = CALM_NOTES[musicStep % CALM_NOTES.length];
+        musicStep++;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, now);
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.linearRampToValueAtTime(0.02, now + 0.08);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.72);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(now);
+        osc.stop(now + 0.76);
+      } catch (e) {}
+    }, 620);
+
+    function playChime(isSuccess) {
+      if (state.allSoundMuted || !audioCtx) return;
+      try {
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = isSuccess ? 'sine' : 'triangle';
+        osc.frequency.setValueAtTime(isSuccess ? 440 : 280, now);
+        osc.frequency.exponentialRampToValueAtTime(isSuccess ? 660 : 210, now + 0.22);
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.linearRampToValueAtTime(0.055, now + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.25);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(now);
+        osc.stop(now + 0.28);
+      } catch (e) {}
+    }
+
+    function playVictoryFanfare() {
+      if (state.allSoundMuted) return;
+      initAudio();
+      if (!audioCtx) return;
+      const notes = [392.00, 493.88, 587.33, 783.99];
+      notes.forEach(function (freq, idx) {
+        setTimeout(function () {
+          if (state.allSoundMuted || !audioCtx) return;
+          try {
+            const now = audioCtx.currentTime;
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(freq, now);
+            gain.gain.setValueAtTime(0.001, now);
+            gain.gain.linearRampToValueAtTime(0.055, now + 0.04);
+            gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.45);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start(now);
+            osc.stop(now + 0.48);
+          } catch (e) {}
+        }, idx * 140);
+      });
+    }
+
+    const narration = {
+      active: false,
+      text: '',
+      expectedMs: 4500,
+      accumulatedMs: 0,
+      lastTick: 0,
+      rafId: null,
+      speechStarted: false,
+      speechEnded: false
+    };
+
+    function clearNarrationTimers() {
+      if (narration.rafId) {
+        cancelAnimationFrame(narration.rafId);
+        narration.rafId = null;
+      }
+    }
+
+    function safeCancelSpeech() {
+      try {
+        if ('speechSynthesis' in window) {
+          window.speechSynthesis.cancel();
+        }
+      } catch (e) {}
+    }
+
+    function unlockEduContinueButton() {
+      clearNarrationTimers();
+      narration.active = false;
+      state.mapAudioUnlocked = true;
+      document.getElementById('audio-lock-pct').textContent = '100%';
+      document.getElementById('audio-progress-fill').style.width = '100%';
+      document.getElementById('audio-lock-label').textContent = '✅ Explicação concluída! Pode continuar.';
+      const btn = document.getElementById('btn-edu-continue');
+      btn.disabled = false;
+      btn.textContent = state.mapStepIdx === CIRCULATION_STEPS.length - 1
+        ? '🏁 Concluir Percurso do Corpo!'
+        : 'Continuar Viagem ➡️';
+    }
+
+    function runNarrationProgressLoop(now) {
+      if (!narration.active || state.mapAudioUnlocked) return;
+
+      if (!state.isPaused) {
+        const dtMs = Math.min(120, now - narration.lastTick);
+        narration.accumulatedMs += dtMs;
+
+        if ('speechSynthesis' in window) {
+          try {
+            if (window.speechSynthesis.speaking) {
+              narration.speechStarted = true;
+            } else if (narration.speechStarted && !window.speechSynthesis.pending) {
+              narration.speechEnded = true;
+            }
+          } catch (e) {}
+        }
+      }
+      narration.lastTick = now;
+
+      if (narration.speechEnded) {
+        unlockEduContinueButton();
+        return;
+      }
+
+      const maxWaitMs = Math.max(narration.expectedMs * 1.65, 11000);
+      if (narration.accumulatedMs >= maxWaitMs) {
+        unlockEduContinueButton();
+        return;
+      }
+
+      const rawPct = (narration.accumulatedMs / narration.expectedMs) * 97;
+      const pct = Math.min(97, Math.max(1, Math.round(rawPct)));
+      document.getElementById('audio-lock-pct').textContent = pct + '%';
+      document.getElementById('audio-progress-fill').style.width = pct + '%';
+
+      narration.rafId = requestAnimationFrame(runNarrationProgressLoop);
+    }
+
+    function startFailSafeNarration(text) {
+      clearNarrationTimers();
+      safeCancelSpeech();
+
+      state.mapAudioUnlocked = false;
+      narration.active = true;
+      narration.text = text;
+      narration.speechStarted = false;
+      narration.speechEnded = false;
+
+      const btn = document.getElementById('btn-edu-continue');
+      btn.disabled = true;
+      btn.textContent = '🔊 Escutando explicação...';
+      document.getElementById('audio-lock-pct').textContent = '0%';
+      document.getElementById('audio-progress-fill').style.width = '0%';
+
+      if (state.allSoundMuted || !state.voiceAuto || !('speechSynthesis' in window)) {
+        document.getElementById('audio-lock-label').textContent = '📖 Leia com calma antes de avançar...';
+        narration.expectedMs = Math.max(2400, text.length * 42);
+        narration.accumulatedMs = 0;
+        narration.lastTick = performance.now();
+        narration.rafId = requestAnimationFrame(runNarrationProgressLoop);
+        return;
+      }
+
+      document.getElementById('audio-lock-label').textContent = '🔊 Escute a explicação completa para liberar...';
+      narration.expectedMs = Math.max(3600, text.length * 76);
+      narration.accumulatedMs = 0;
+      narration.lastTick = performance.now();
+      narration.rafId = requestAnimationFrame(runNarrationProgressLoop);
+
+      setTimeout(function () {
+        if (!narration.active || state.mapAudioUnlocked || state.isPaused) return;
+        try {
+          const utter = new SpeechSynthesisUtterance(text);
+          utter.lang = 'pt-BR';
+          utter.rate = 0.94;
+          utter.pitch = 1.05;
+          window._activeUtterance = utter;
+
+          utter.onstart = function () {
+            narration.speechStarted = true;
+          };
+          utter.onend = function () {
+            narration.speechEnded = true;
+            if (!state.isPaused && narration.active) {
+              unlockEduContinueButton();
+            }
+          };
+          utter.onerror = function () {
+            narration.speechEnded = true;
+          };
+
+          window.speechSynthesis.speak(utter);
+        } catch (e) {}
+      }, 80);
+    }
+
+    function speakFreeText(text, onFinished) {
+      safeCancelSpeech();
+      if (state.allSoundMuted || !state.voiceAuto || !('speechSynthesis' in window)) {
+        if (onFinished) onFinished();
+        return;
+      }
+      setTimeout(function () {
+        try {
+          const utter = new SpeechSynthesisUtterance(text);
+          utter.lang = 'pt-BR';
+          utter.rate = 0.94;
+          utter.pitch = 1.05;
+          window._freeUtterance = utter;
+          if (onFinished) {
+            utter.onend = onFinished;
+            utter.onerror = onFinished;
+          }
+          window.speechSynthesis.speak(utter);
+        } catch (e) {
+          if (onFinished) onFinished();
+        }
+      }, 70);
+    }
+
+    // =========================================================================
+    // 7. MENU DE PAUSA E CONTROLES DE ACESSIBILIDADE TEA (EM TODAS AS FASES)
+    // =========================================================================
+    function syncAccessibilityLabels() {
+      document.getElementById('btn-voice').classList.toggle('active', state.voiceAuto && !state.allSoundMuted);
+      document.getElementById('btn-music').classList.toggle('active', state.musicOn && !state.allSoundMuted);
+      document.getElementById('btn-contrast').classList.toggle('active', state.highContrast);
+      document.getElementById('btn-text').classList.toggle('active', state.largeText);
+
+      document.getElementById('acc-mute-all-btn').textContent = state.allSoundMuted ? 'Sem Som' : 'Som Ativo';
+      document.getElementById('acc-voice-btn').textContent = state.voiceAuto ? 'Ligada' : 'Desligada';
+      document.getElementById('acc-music-btn').textContent = state.musicOn ? 'Ligada' : 'Desligada';
+      document.getElementById('acc-hc-btn').textContent = state.highContrast ? 'Ativado' : 'Desligado';
+      document.getElementById('acc-motion-btn').textContent = state.reduceMotion ? 'Ativado' : 'Desligado';
+      document.getElementById('acc-text-btn').textContent = state.largeText ? 'Ampliado' : 'Normal';
+    }
+
+    window.openPauseModal = function () {
+      if (state.screen === 'menu') return;
+      state.isPaused = true;
+      safeCancelSpeech();
+      clearNarrationTimers();
+      quizSeqToken++;
+      document.getElementById('btn-pause-restart').style.display = state.screen === 'finale' ? 'none' : 'inline-flex';
+      window.switchPauseTab('game');
+      document.getElementById('modal-pause').classList.add('open');
+    };
+
+    window.openAccFromMenu = function () {
+      state.isPaused = true;
+      document.getElementById('btn-pause-restart').style.display = 'none';
+      window.switchPauseTab('acc');
+      document.getElementById('modal-pause').classList.add('open');
+    };
+
+    window.closePauseModal = function () {
+      document.getElementById('modal-pause').classList.remove('open');
+      state.isPaused = false;
+      if (state.screen === 'map' && state.mapStopOpen && !state.mapAudioUnlocked) {
+        window.replayEduStopAudio();
+      } else if (state.screen === 'quiz') {
+        speakQuizFullSequence(QUIZ_QUESTIONS[state.quizIdx].q, state.quizCurrentOptions);
+      }
+    };
+
+    window.switchPauseTab = function (tabName) {
+      const isGame = tabName === 'game';
+      document.getElementById('tab-btn-game').classList.toggle('active', isGame);
+      document.getElementById('tab-btn-acc').classList.toggle('active', !isGame);
+      document.getElementById('pause-panel-game').style.display = isGame ? 'flex' : 'none';
+      document.getElementById('pause-panel-acc').style.display = isGame ? 'none' : 'flex';
+    };
+
+    window.toggleAllSound = function () {
+      state.allSoundMuted = !state.allSoundMuted;
+      if (state.allSoundMuted) safeCancelSpeech();
+      else initAudio();
+      syncAccessibilityLabels();
+    };
+
+    window.toggleVoiceAuto = function () {
+      state.voiceAuto = !state.voiceAuto;
+      if (!state.voiceAuto) safeCancelSpeech();
+      syncAccessibilityLabels();
+    };
+
+    window.toggleMusic = function () {
+      state.musicOn = !state.musicOn;
+      if (state.musicOn) initAudio();
+      syncAccessibilityLabels();
+    };
+
+    window.toggleHighContrast = function () {
+      state.highContrast = !state.highContrast;
+      document.body.classList.toggle('high-contrast', state.highContrast);
+      scene.background = new THREE.Color(state.highContrast ? 0x000000 : 0x240d2b);
+      if (state.screen === 'tunnel') {
+        buildTunnelGates(TUNNEL_CHALLENGES[state.tunnelChallengeIdx]);
+      }
+      syncAccessibilityLabels();
+    };
+
+    window.toggleReduceMotion = function () {
+      state.reduceMotion = !state.reduceMotion;
+      document.body.classList.toggle('reduce-motion', state.reduceMotion);
+      syncAccessibilityLabels();
+    };
+
+    window.toggleLargeText = function () {
+      state.largeText = !state.largeText;
+      document.body.classList.toggle('large-text', state.largeText);
+      syncAccessibilityLabels();
+    };
+
+    window.updateBrightness = function (val) {
+      state.brightness = Number(val);
+      document.getElementById('lbl-brightness').textContent = state.brightness + '%';
+      document.documentElement.style.setProperty('--user-brightness', state.brightness + '%');
+    };
+
+    window.updateContrast = function (val) {
+      state.contrast = Number(val);
+      document.getElementById('lbl-contrast').textContent = state.contrast + '%';
+      document.documentElement.style.setProperty('--user-contrast', state.contrast + '%');
+    };
+
+    function showPhaseCompleteScreen(completedPhase) {
+      const allThreeCompleted = completedPhase === 3 &&
+        (state.playMode === 'trail' || (progressState.mapDone && progressState.tunnelDone && progressState.quizDone));
+
+      if (allThreeCompleted) {
+        launchGrandFinale();
+        return;
+      }
+
+      hideAllViews();
+      document.getElementById('btn-pause-global').style.display = 'inline-flex';
+      const titleEl = document.getElementById('pc-title');
+      const textEl = document.getElementById('pc-text');
+      const nextBtn = document.getElementById('pc-btn-next');
+      const replayBtn = document.getElementById('pc-btn-replay');
+
+      if (state.playMode === 'trail') {
+        if (completedPhase === 1) {
+          titleEl.textContent = '🎉 Fase 1 Concluída! (+50 O₂)';
+          textEl.textContent = 'Você percorreu as 10 partes do Corpo Humano! Vamos seguir na Trilha para a Fase 2: Túnel 3D!';
+          nextBtn.style.display = 'inline-flex';
+          nextBtn.textContent = '🚇 Avançar para Fase 2: Túnel 3D ➡️';
+          replayBtn.style.display = 'none';
+          speakFreeText('Parabéns! Fase 1 concluída! Vamos avançar para a Fase 2: Túnel 3D!');
+        } else if (completedPhase === 2) {
+          titleEl.textContent = '🎉 Fase 2 Concluída! (+80 O₂)';
+          textEl.textContent = 'Você acertou todas as passagens do vaso sanguíneo! Agora vamos finalizar a Trilha no Quiz Visual!';
+          nextBtn.style.display = 'inline-flex';
+          nextBtn.textContent = '🧩 Avançar para Fase 3: Quiz Visual ➡️';
+          replayBtn.style.display = 'none';
+          speakFreeText('Muito bem! Fase 2 concluída! Vamos agora para a Fase 3: Quiz Visual!');
+        }
+      } else {
+        replayBtn.style.display = 'inline-flex';
+        replayBtn.textContent = '🔄 Jogar Novamente';
+        nextBtn.style.display = 'inline-flex';
+
+        if (completedPhase === 1) {
+          titleEl.textContent = '🎉 Fase 1 Concluída!';
+          textEl.textContent = 'Você explorou todas as 10 etapas da circulação sanguínea no Corpo Humano!';
+          nextBtn.textContent = '➡️ Ir para Fase 2: Túnel 3D';
+        } else if (completedPhase === 2) {
+          titleEl.textContent = '🎉 Fase 2 Concluída!';
+          textEl.textContent = 'Você escolheu todas as passagens corretas no Túnel 3D!';
+          nextBtn.textContent = '➡️ Ir para Fase 3: Quiz Visual';
+        } else {
+          titleEl.textContent = '🎉 Fase 3 Concluída!';
+          textEl.textContent = 'Você acertou todas as perguntas ilustradas do Quiz Visual!';
+          nextBtn.textContent = '🚀 Jogar Trilha Completa';
+        }
+        speakFreeText(titleEl.textContent + '. ' + textEl.textContent);
+      }
+
+      document.getElementById('modal-phase-complete').classList.add('open');
+    }
+
+    window.handlePhaseCompleteNext = function () {
+      document.getElementById('modal-phase-complete').classList.remove('open');
+      if (state.currentPhaseNum === 1) {
+        launchPhase2();
+      } else if (state.currentPhaseNum === 2) {
+        launchPhase3();
+      } else if (state.playMode === 'trail') {
+        launchGrandFinale();
+      } else {
+        window.startTrailMode();
+      }
+    };
+
+    function launchGrandFinale() {
+      hideAllViews();
+      state.screen = 'finale';
+      state.isPaused = false;
+      finaleAnimTimer = 0;
+
+      bodyMapGroup.visible = false;
+      tunnelGroup.visible = false;
+      finaleGroup.visible = true;
+
+      syncAllEquippedPrizes();
+      updateGotinhaColor(finaleGotinha, 'high');
+      finaleGotinha.position.set(0, 1.35, 0);
+      finaleGotinha.rotation.set(0, 0, 0);
+
+      document.getElementById('btn-pause-global').style.display = 'inline-flex';
+      document.getElementById('finale-summary-text').textContent =
+        'A Gotinha Viajante concluiu as 3 fases da circulação pulmonar e sistêmica e acumulou ' +
+        progressState.o2Bank + ' O₂!';
+      document.getElementById('finale-overlay').classList.add('open');
+
+      playVictoryFanfare();
+      speakFreeText(
+        'Parabéns! Você completou as três fases! A Gotinha Viajante percorreu o coração, os pulmões e levou oxigênio para todo o corpo!'
+      );
+    }
+
+    window.replayFinaleAnimation = function () {
+      finaleAnimTimer = 0;
+      finaleGotinha.rotation.set(0, 0, 0);
+      playVictoryFanfare();
+      speakFreeText('Parabéns! Você completou as três fases da Gotinha Viajante 3D!');
+    };
+
+    // =========================================================================
+    // 8. INICIALIZAÇÃO DA CENA 3D, MODELOS E PRÊMIOS 3D
+    // =========================================================================
+    let quizSeqToken = 0;
+    let finaleAnimTimer = 0;
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x240d2b);
+    scene.fog = new THREE.FogExp2(0x240d2b, 0.014);
+
+    const camera = new THREE.PerspectiveCamera(54, window.innerWidth / window.innerHeight, 0.1, 160);
+    camera.position.set(0, 1.35, 8.4);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    document.getElementById('canvas-container').appendChild(renderer.domElement);
+
+    scene.add(new THREE.HemisphereLight(0xffe5ec, 0x3b0d36, 1.35));
+    const mainDirLight = new THREE.DirectionalLight(0xffffff, 1.25);
+    mainDirLight.position.set(4, 9, 8);
+    scene.add(mainDirLight);
+
+    function createStarShape(outerR, innerR) {
+      const shape = new THREE.Shape();
+      for (let i = 0; i < 10; i++) {
+        const ang = (i * Math.PI) / 5 - Math.PI / 2;
+        const r = i % 2 === 0 ? outerR : innerR;
+        const x = Math.cos(ang) * r;
+        const y = -Math.sin(ang) * r;
+        if (i === 0) shape.moveTo(x, y);
+        else shape.lineTo(x, y);
+      }
+      shape.closePath();
+      return shape;
+    }
+
+    function createGotinha3D(scaleVal) {
+      const g = new THREE.Group();
+      const bodyMat = new THREE.MeshPhongMaterial({
+        color: 0x6366f1,
+        emissive: 0x312e81,
+        emissiveIntensity: 0.38,
+        shininess: 100
+      });
+      g.userData.bodyMat = bodyMat;
+
+      const body = new THREE.Mesh(new THREE.SphereGeometry(0.34, 24, 24), bodyMat);
+      body.scale.set(1, 1.18, 0.92);
+      g.add(body);
+
+      const tip = new THREE.Mesh(new THREE.ConeGeometry(0.24, 0.34, 20), bodyMat);
+      tip.position.y = 0.34;
+      g.add(tip);
+
+      [-0.11, 0.11].forEach(function (ex) {
+        const eye = new THREE.Mesh(
+          new THREE.SphereGeometry(0.08, 14, 14),
+          new THREE.MeshBasicMaterial({ color: 0xffffff })
+        );
+        eye.position.set(ex, 0.04, 0.28);
+        const pupil = new THREE.Mesh(
+          new THREE.SphereGeometry(0.045, 10, 10),
+          new THREE.MeshBasicMaterial({ color: 0x0f172a })
+        );
+        pupil.position.z = 0.055;
+        eye.add(pupil);
+        g.add(eye);
+      });
+
+      // Prêmio 1: Óculos Estrela 3D
+      const glassesGrp = new THREE.Group();
+      glassesGrp.position.set(0, 0.05, 0.34);
+      const starFrameGeo = new THREE.ExtrudeGeometry(createStarShape(0.13, 0.06), { depth: 0.025, bevelEnabled: false });
+      const goldMat = new THREE.MeshPhongMaterial({ color: 0xffd166, emissive: 0x78350f, emissiveIntensity: 0.25, shininess: 120 });
+      [-0.12, 0.12].forEach(function (gx) {
+        const f = new THREE.Mesh(starFrameGeo, goldMat);
+        f.position.x = gx;
+        glassesGrp.add(f);
+      });
+      glassesGrp.visible = false;
+      g.add(glassesGrp);
+      g.userData.glassesGrp = glassesGrp;
+
+      // Prêmio 2: Coroa Real Cravejada
+      const crownGrp = new THREE.Group();
+      crownGrp.position.set(0, 0.50, 0);
+      const band = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.13, 0.08, 18), goldMat);
+      crownGrp.add(band);
+      for (let p = 0; p < 6; p++) {
+        const a = (p / 6) * Math.PI * 2;
+        const spire = new THREE.Mesh(new THREE.ConeGeometry(0.04, 0.11, 6), goldMat);
+        spire.position.set(Math.cos(a) * 0.145, 0.09, Math.sin(a) * 0.145);
+        crownGrp.add(spire);
+      }
+      crownGrp.visible = false;
+      g.add(crownGrp);
+      g.userData.crownGrp = crownGrp;
+
+      // Prêmio 3: Aura Estelar Orbital
+      const auraGrp = new THREE.Group();
+      const ringA = new THREE.Mesh(
+        new THREE.TorusGeometry(0.54, 0.02, 8, 28),
+        new THREE.MeshBasicMaterial({ color: 0xfde047 })
+      );
+      ringA.rotation.x = Math.PI / 2.3;
+      auraGrp.add(ringA);
+      for (let s = 0; s < 6; s++) {
+        const sa = (s / 6) * Math.PI * 2;
+        const st = new THREE.Mesh(
+          new THREE.OctahedronGeometry(0.045, 0),
+          new THREE.MeshBasicMaterial({ color: 0xfef08a })
+        );
+        st.position.set(Math.cos(sa) * 0.54, 0, Math.sin(sa) * 0.54);
+        auraGrp.add(st);
+      }
+      auraGrp.visible = false;
+      g.add(auraGrp);
+      g.userData.auraGrp = auraGrp;
+
+      // Prêmio 4: Escudo Cristalino
+      const shieldGrp = new THREE.Mesh(
+        new THREE.SphereGeometry(0.60, 20, 20),
+        new THREE.MeshPhongMaterial({ color: 0x7dd3fc, transparent: true, opacity: 0.28, emissive: 0x0284c7, emissiveIntensity: 0.35 })
+      );
+      shieldGrp.visible = false;
+      g.add(shieldGrp);
+      g.userData.shieldGrp = shieldGrp;
+
+      g.scale.setScalar(scaleVal || 1);
+      return g;
+    }
+
+    function syncAllEquippedPrizes() {
+      [mapGotinha, tunnelGotinha, finaleGotinha].forEach(function (g) {
+        if (!g || !g.userData) return;
+        g.userData.glassesGrp.visible = !!progressState.equipped.glasses;
+        g.userData.crownGrp.visible = !!progressState.equipped.crown;
+        g.userData.auraGrp.visible = !!progressState.equipped.aura;
+        g.userData.shieldGrp.visible = !!progressState.equipped.shield;
+      });
+    }
+
+    // =========================================================================
+    // 9. GRUPOS 3D DAS FASES (CORPO HUMANO, TÚNEL E CELEBRAÇÃO FINAL)
+    // =========================================================================
+    const bodyMapGroup = new THREE.Group();
+    scene.add(bodyMapGroup);
+
+    const silhouetteMat = new THREE.MeshPhongMaterial({
+      color: 0xf8bbd0,
+      emissive: 0x3b1228,
+      emissiveIntensity: 0.25,
+      transparent: true,
+      opacity: 0.24,
+      shininess: 40,
+      depthWrite: false
+    });
+
+    const outlineMat = new THREE.MeshBasicMaterial({
+      color: 0xf9a8d4,
+      transparent: true,
+      opacity: 0.35,
+      wireframe: false
+    });
+
+    // Cabeça + Pescoço
+    const headMesh = new THREE.Mesh(new THREE.SphereGeometry(0.56, 28, 28), silhouetteMat);
+    headMesh.scale.set(0.92, 1.12, 0.9);
+    headMesh.position.set(0, 2.95, -0.35);
+
+    const neckMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.30, 0.38, 20), silhouetteMat);
+    neckMesh.position.set(0, 2.34, -0.35);
+
+    // Tronco esculpido (ombros mais largos, cintura suave)
+    const torsoPts = [
+      new THREE.Vector2(0.01, -0.45),
+      new THREE.Vector2(0.84, -0.42),
+      new THREE.Vector2(0.76, 0.35),
+      new THREE.Vector2(0.86, 1.15),
+      new THREE.Vector2(1.12, 1.95),
+      new THREE.Vector2(0.72, 2.22),
+      new THREE.Vector2(0.01, 2.22)
+    ];
+    const torsoGeo = new THREE.LatheGeometry(torsoPts, 32);
+    const torsoMesh = new THREE.Mesh(torsoGeo, silhouetteMat);
+    torsoMesh.scale.set(1.0, 1.0, 0.58);
+    torsoMesh.position.set(0, 0.0, -0.35);
+
+    // Braços esquerdo e direito
+    [-1.28, 1.28].forEach(function (ax, idx) {
+      const side = idx === 0 ? 1 : -1;
+      const armCurve = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(ax * 0.82, 1.92, -0.35),
+        new THREE.Vector3(ax * 1.08, 1.05, -0.35),
+        new THREE.Vector3(ax * 1.16, 0.12, -0.35)
+      ]);
+      const armMesh = new THREE.Mesh(new THREE.TubeGeometry(armCurve, 18, 0.19, 14, false), silhouetteMat);
+      armMesh.scale.set(1, 1, 0.85);
+
+      const handMesh = new THREE.Mesh(new THREE.SphereGeometry(0.18, 16, 16), silhouetteMat);
+      handMesh.scale.set(0.9, 1.15, 0.7);
+      handMesh.position.set(ax * 1.16, -0.04, -0.35);
+      handMesh.rotation.z = side * 0.1;
+
+      bodyMapGroup.add(armMesh, handMesh);
+    });
+
+    // Pernas esquerda e direita (com extensão visível abaixo dos tecidos)
+    [-0.44, 0.44].forEach(function (px) {
+      const legCurve = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(px, -0.35, -0.35),
+        new THREE.Vector3(px * 1.04, -1.25, -0.35),
+        new THREE.Vector3(px * 1.06, -2.15, -0.35)
+      ]);
+      const legMesh = new THREE.Mesh(new THREE.TubeGeometry(legCurve, 18, 0.25, 16, false), silhouetteMat);
+      legMesh.scale.set(1, 1, 0.85);
+      bodyMapGroup.add(legMesh);
+    });
+
+    bodyMapGroup.add(headMesh, neckMesh, torsoMesh);
+
+    // Pulmões (lobos anatômicos + traqueia)
+    const lungMat = new THREE.MeshPhongMaterial({
+      color: 0xf472b6,
+      emissive: 0x831843,
+      emissiveIntensity: 0.22,
+      transparent: true,
+      opacity: 0.55,
+      shininess: 60
+    });
+    const trachea = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.07, 0.07, 0.65, 14),
+      new THREE.MeshPhongMaterial({ color: 0xfbcfe8, shininess: 50 })
+    );
+    trachea.position.set(0, 1.96, -0.14);
+    bodyMapGroup.add(trachea);
+
+    [-0.78, 0.78].forEach(function (lx, idx) {
+      const lungGroup = new THREE.Group();
+      lungGroup.position.set(lx, 1.38, -0.12);
+      lungGroup.rotation.z = idx === 0 ? -0.12 : 0.12;
+
+      const upperLobe = new THREE.Mesh(new THREE.SphereGeometry(0.38, 20, 20), lungMat);
+      upperLobe.scale.set(0.85, 1.15, 0.65);
+      upperLobe.position.y = 0.16;
+
+      const lowerLobe = new THREE.Mesh(new THREE.SphereGeometry(0.42, 20, 20), lungMat);
+      lowerLobe.scale.set(0.95, 1.05, 0.7);
+      lowerLobe.position.y = -0.22;
+
+      lungGroup.add(upperLobe, lowerLobe);
+      bodyMapGroup.add(lungGroup);
+    });
+
+    // Coração 4 Câmaras (com inclinação anatômica suave e vasos principais)
+    const heartGroup = new THREE.Group();
+    heartGroup.position.set(0.04, 1.18, 0.08);
+    heartGroup.rotation.z = -0.14;
+
+    const venousMat = new THREE.MeshPhongMaterial({
+      color: 0x6366f1,
+      emissive: 0x312e81,
+      emissiveIntensity: 0.35,
+      shininess: 85
+    });
+    const arterialMat = new THREE.MeshPhongMaterial({
+      color: 0xf43f5e,
+      emissive: 0x9f1239,
+      emissiveIntensity: 0.35,
+      shininess: 85
+    });
+
+    const raChamber = new THREE.Mesh(new THREE.SphereGeometry(0.22, 20, 20), venousMat);
+    raChamber.scale.set(0.95, 1.0, 0.85);
+    raChamber.position.set(-0.20, 0.15, 0);
+
+    const rvChamber = new THREE.Mesh(new THREE.SphereGeometry(0.25, 20, 20), venousMat);
+    rvChamber.scale.set(0.95, 1.15, 0.88);
+    rvChamber.position.set(-0.18, -0.18, 0);
+
+    const laChamber = new THREE.Mesh(new THREE.SphereGeometry(0.22, 20, 20), arterialMat);
+    laChamber.scale.set(0.95, 1.0, 0.85);
+    laChamber.position.set(0.20, 0.15, 0);
+
+    const lvChamber = new THREE.Mesh(new THREE.SphereGeometry(0.25, 20, 20), arterialMat);
+    lvChamber.scale.set(0.95, 1.15, 0.88);
+    lvChamber.position.set(0.18, -0.18, 0);
+
+    const septum = new THREE.Mesh(
+      new THREE.BoxGeometry(0.04, 0.66, 0.32),
+      new THREE.MeshBasicMaterial({ color: 0xfff1f2 })
+    );
+    heartGroup.add(raChamber, rvChamber, laChamber, lvChamber, septum);
+    bodyMapGroup.add(heartGroup);
+
+    // Vasos sanguíneos orgânicos (curvas suaves)
+    function addCurveTube(pointsArr, radius, mat) {
+      const curve = new THREE.CatmullRomCurve3(pointsArr);
+      const geo = new THREE.TubeGeometry(curve, 20, radius, 14, false);
+      bodyMapGroup.add(new THREE.Mesh(geo, mat));
+    }
+
+    // Veia Cava Superior + Inferior
+    addCurveTube([
+      new THREE.Vector3(-0.34, 2.15, 0.06),
+      new THREE.Vector3(-0.30, 1.72, 0.08),
+      new THREE.Vector3(-0.22, 1.35, 0.08)
+    ], 0.068, venousMat);
+
+    addCurveTube([
+      new THREE.Vector3(-0.22, 0.96, 0.08),
+      new THREE.Vector3(-0.26, 0.25, 0.06),
+      new THREE.Vector3(-0.14, -0.52, 0.06)
+    ], 0.065, venousMat);
+
+    // Artérias Pulmonares (do Ventrículo Direito aos Pulmões)
+    addCurveTube([
+      new THREE.Vector3(-0.16, 1.08, 0.10),
+      new THREE.Vector3(-0.46, 1.48, 0.08),
+      new THREE.Vector3(-0.78, 1.42, 0.06)
+    ], 0.062, venousMat);
+
+    // Veias Pulmonares (dos Pulmões ao Átrio Esquerdo)
+    addCurveTube([
+      new THREE.Vector3(0.78, 1.26, 0.06),
+      new THREE.Vector3(0.48, 1.28, 0.08),
+      new THREE.Vector3(0.24, 1.33, 0.08)
+    ], 0.062, arterialMat);
+
+    // Arco da Aorta + Aorta Descendente até os Tecidos
+    addCurveTube([
+      new THREE.Vector3(0.14, 1.35, 0.10),
+      new THREE.Vector3(0.02, 1.86, 0.10),
+      new THREE.Vector3(0.24, 1.76, 0.08),
+      new THREE.Vector3(0.14, 0.55, 0.08),
+      new THREE.Vector3(0.02, -0.55, 0.08)
+    ], 0.075, arterialMat);
+
+    // Tecidos inferiores (Etapa 10)
+    const tissueGroup = new THREE.Group();
+    tissueGroup.position.set(0.0, -0.58, 0.08);
+    const tissueCore = new THREE.Mesh(
+      new THREE.SphereGeometry(0.28, 22, 22),
+      new THREE.MeshPhongMaterial({ color: 0xa855f7, emissive: 0x581c87, emissiveIntensity: 0.35, shininess: 80 })
+    );
+    const tissueHalo = new THREE.Mesh(
+      new THREE.TorusGeometry(0.38, 0.025, 10, 28),
+      new THREE.MeshBasicMaterial({ color: 0xe9d5ff })
+    );
+    tissueGroup.add(tissueCore, tissueHalo);
+    bodyMapGroup.add(tissueGroup);
+
+    const mapTargetRing = new THREE.Mesh(
+      new THREE.RingGeometry(0.20, 0.28, 24),
+      new THREE.MeshBasicMaterial({ color: 0xfde047, side: THREE.DoubleSide })
+    );
+    bodyMapGroup.add(mapTargetRing);
+
+    const mapSingleArrow = new THREE.Mesh(
+      new THREE.ConeGeometry(0.12, 0.22, 12),
+      new THREE.MeshBasicMaterial({ color: 0xfacc15 })
+    );
+    mapSingleArrow.rotation.x = Math.PI;
+    bodyMapGroup.add(mapSingleArrow);
+
+    const mapGotinha = createGotinha3D(0.58);
+    bodyMapGroup.add(mapGotinha);
+
+    // --- GRUPO FASE 2: TÚNEL 3D DAS 3 PASSAGENS ---
+    const TUNNEL_LANES = [-2.85, 0, 2.85];
+    const TUNNEL_GROUND_Y = -1.65;
+    const tunnelGroup = new THREE.Group();
+    tunnelGroup.visible = false;
+    scene.add(tunnelGroup);
+
+    const tunnelCylinder = new THREE.Mesh(
+      new THREE.CylinderGeometry(6.2, 6.2, 130, 32, 1, true).rotateX(Math.PI / 2),
+      new THREE.MeshStandardMaterial({ color: 0x9f1239, side: THREE.BackSide, roughness: 0.55 })
+    );
+    tunnelCylinder.position.z = -50;
+    tunnelGroup.add(tunnelCylinder);
+
+    const tunnelRings = [];
+    const tRingGeo = new THREE.TorusGeometry(6.05, 0.14, 10, 36);
+    const tRingMat = new THREE.MeshBasicMaterial({ color: 0xff8fa3 });
+    for (let r = 0; r < 10; r++) {
+      const rm = new THREE.Mesh(tRingGeo, tRingMat);
+      rm.position.z = 8 - r * 12;
+      tunnelGroup.add(rm);
+      tunnelRings.push(rm);
+    }
+
+    TUNNEL_LANES.forEach(function (lx) {
+      const strip = new THREE.Mesh(
+        new THREE.PlaneGeometry(1.9, 130).rotateX(-Math.PI / 2),
+        new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.18 })
+      );
+      strip.position.set(lx, TUNNEL_GROUND_Y, -50);
+      tunnelGroup.add(strip);
+    });
+
+    const tunnelLaneMarker = new THREE.Mesh(
+      new THREE.RingGeometry(0.55, 0.78, 24).rotateX(-Math.PI / 2),
+      new THREE.MeshBasicMaterial({ color: 0xfde047, side: THREE.DoubleSide })
+    );
+    tunnelGroup.add(tunnelLaneMarker);
+
+    const tunnelGotinha = createGotinha3D(1.65);
+    tunnelGroup.add(tunnelGotinha);
+
+    const gatesContainer = new THREE.Group();
+    tunnelGroup.add(gatesContainer);
+
+    function createGateSignTexture(iconStr, labelStr) {
+      const canvas = document.createElement('canvas');
+      canvas.width = 512;
+      canvas.height = 420;
+      const ctx = canvas.getContext('2d');
+
+      ctx.fillStyle = state.highContrast ? '#09090b' : '#fffdf8';
+      ctx.fillRect(0, 0, 512, 420);
+      ctx.strokeStyle = state.highContrast ? '#fde047' : '#4a1c0a';
+      ctx.lineWidth = 22;
+      ctx.strokeRect(11, 11, 490, 398);
+
+      ctx.font = '130px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(iconStr, 256, 145);
+
+      ctx.fillStyle = state.highContrast ? '#ffffff' : '#2d1408';
+      ctx.font = 'bold 48px Nunito, sans-serif';
+      const words = labelStr.split(' ');
+      if (words.length >= 2 && labelStr.length > 13) {
+        const mid = Math.ceil(words.length / 2);
+        ctx.fillText(words.slice(0, mid).join(' '), 256, 285);
+        ctx.fillText(words.slice(mid).join(' '), 256, 345);
+      } else {
+        ctx.fillText(labelStr, 256, 310);
+      }
+      return new THREE.CanvasTexture(canvas);
+    }
+
+    function buildTunnelGates(challenge) {
+      while (gatesContainer.children.length > 0) {
+        gatesContainer.remove(gatesContainer.children[0]);
+      }
+      challenge.lanes.forEach(function (laneObj, idx) {
+        const gx = TUNNEL_LANES[idx];
+        const postMat = new THREE.MeshBasicMaterial({ color: 0xfde047 });
+        [-0.95, 0.95].forEach(function (px) {
+          const post = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 2.6, 12), postMat);
+          post.position.set(gx + px, TUNNEL_GROUND_Y + 1.3, 0);
+          gatesContainer.add(post);
+        });
+        const signBoard = new THREE.Mesh(
+          new THREE.PlaneGeometry(2.35, 1.95),
+          new THREE.MeshBasicMaterial({ map: createGateSignTexture(laneObj.icon, laneObj.label) })
+        );
+        signBoard.position.set(gx, TUNNEL_GROUND_Y + 2.85, 0.05);
+        gatesContainer.add(signBoard);
+      });
+    }
+
+    // --- GRUPO FASE FINAL: ANIMAÇÃO DE CELEBRAÇÃO ---
+    const finaleGroup = new THREE.Group();
+    finaleGroup.visible = false;
+    scene.add(finaleGroup);
+
+    const finaleGotinha = createGotinha3D(1.85);
+    finaleGroup.add(finaleGotinha);
+
+    const buddyLeft = createGotinha3D(1.1);
+    updateGotinhaColor(buddyLeft, 'high');
+    finaleGroup.add(buddyLeft);
+
+    const buddyRight = createGotinha3D(1.1);
+    updateGotinhaColor(buddyRight, 'high');
+    finaleGroup.add(buddyRight);
+
+    const finaleOrbs = [];
+    for (let o = 0; o < 10; o++) {
+      const isO2 = o % 2 === 0;
+      const orbMesh = new THREE.Mesh(
+        isO2 ? new THREE.SphereGeometry(0.18, 14, 14) : new THREE.OctahedronGeometry(0.22, 0),
+        new THREE.MeshBasicMaterial({ color: isO2 ? 0x38bdf8 : 0xfacc15 })
+      );
+      finaleGroup.add(orbMesh);
+      finaleOrbs.push({
+        mesh: orbMesh,
+        baseAngle: (o / 10) * Math.PI * 2,
+        radius: 1.55 + (o % 3) * 0.35,
+        heightOffset: ((o % 3) - 1) * 0.35
+      });
+    }
+
+    // =========================================================================
+    // 9B. NAVEGAÇÃO ENTRE MENU, TRILHA COMPLETA E FASES SEPARADAS
+    // =========================================================================
+    function hideAllViews() {
+      safeCancelSpeech();
+      clearNarrationTimers();
+      quizSeqToken++;
+
+      document.getElementById('start-screen').classList.add('hidden');
+      document.getElementById('map-hud').classList.remove('visible');
+      document.getElementById('tunnel-hud').classList.remove('visible');
+      document.getElementById('finale-overlay').classList.remove('open');
+
+      ['modal-edu-stop', 'modal-tunnel-pre', 'modal-tunnel-feedback', 'modal-quiz', 'modal-phase-complete', 'modal-pause', 'modal-prizes'].forEach(function (id) {
+        document.getElementById(id).classList.remove('open');
+      });
+    }
+
+    window.startTrailMode = function () {
+      initAudio();
+      state.playMode = 'trail';
+      launchPhase1();
+    };
+
+    window.startSinglePhase = function (phaseNum) {
+      initAudio();
+      state.playMode = 'single';
+      if (phaseNum === 1) launchPhase1();
+      else if (phaseNum === 2) launchPhase2();
+      else launchPhase3();
+    };
+
+    window.restartCurrentPhase = function () {
+      document.getElementById('modal-pause').classList.remove('open');
+      document.getElementById('modal-phase-complete').classList.remove('open');
+      state.isPaused = false;
+      if (state.currentPhaseNum === 1) launchPhase1();
+      else if (state.currentPhaseNum === 2) launchPhase2();
+      else launchPhase3();
+    };
+
+    window.returnToMenu = function () {
+      hideAllViews();
+      state.screen = 'menu';
+      state.isPaused = false;
+      bodyMapGroup.visible = true;
+      tunnelGroup.visible = false;
+      finaleGroup.visible = false;
+      document.getElementById('btn-pause-global').style.display = 'none';
+      document.getElementById('start-screen').classList.remove('hidden');
+      saveProgress();
+    };
+
+    // =========================================================================
+    // 10. FASE 1: CORPO HUMANO 3D (10 ETAPAS + ÁUDIO SINCRONIZADO)
+    // =========================================================================
+    function updateGotinhaColor(groupObj, oxygenState) {
+      const mat = groupObj.userData.bodyMat;
+      if (oxygenState === 'high') {
+        mat.color.setHex(0xf43f5e);
+        mat.emissive.setHex(0x9f1239);
+      } else if (oxygenState === 'transition') {
+        mat.color.setHex(0xa855f7);
+        mat.emissive.setHex(0x581c87);
+      } else {
+        mat.color.setHex(0x6366f1);
+        mat.emissive.setHex(0x312e81);
+      }
+    }
+
+    function renderMapProgressBar() {
+      const strip = document.getElementById('map-progress-strip');
+      strip.innerHTML = '';
+      CIRCULATION_STEPS.forEach(function (st, i) {
+        const seg = document.createElement('div');
+        seg.className = 'mp-seg';
+        if (i < state.mapStepIdx) {
+          seg.classList.add(st.oxygen === 'high' ? 'done-arterial' : 'done-venous');
+        } else if (i === state.mapStepIdx) {
+          seg.classList.add('current');
+        }
+        strip.appendChild(seg);
+      });
+    }
+
+    function updateMapTargetUI() {
+      const step = CIRCULATION_STEPS[state.mapStepIdx];
+      document.getElementById('map-step-label').textContent = 'ETAPA ' + (state.mapStepIdx + 1) + ' DE 10';
+      document.getElementById('map-next-icon').textContent = step.icon;
+      document.getElementById('map-next-title').textContent = 'Siga a seta: ' + step.title;
+
+      mapTargetRing.position.set(step.pos.x, step.pos.y, step.pos.z + 0.03);
+      mapSingleArrow.position.set(step.pos.x, step.pos.y + 0.56, step.pos.z + 0.12);
+      renderMapProgressBar();
+    }
+
+    function openEduStopModal(stepIdx) {
+      const step = CIRCULATION_STEPS[stepIdx];
+      state.mapStopOpen = true;
+      state.dpadX = 0;
+      state.dpadY = 0;
+
+      mapGotinha.position.copy(step.pos);
+      updateGotinhaColor(mapGotinha, step.oxygen);
+
+      document.getElementById('edu-stop-title').textContent = step.title;
+      const badge = document.getElementById('edu-stop-badge');
+      badge.textContent = step.badge;
+      badge.className = 'edu-badge ' + (step.oxygen === 'high' ? 'badge-arterial' : 'badge-venous');
+
+      document.getElementById('edu-stop-svg').innerHTML = ORGAN_SVGS[step.id] || '';
+      document.getElementById('edu-stop-text').textContent = step.text;
+
+      document.getElementById('modal-edu-stop').classList.add('open');
+      startFailSafeNarration(step.title + '. ' + step.text);
+    }
+
+    window.replayEduStopAudio = function () {
+      const step = CIRCULATION_STEPS[state.mapStepIdx];
+      startFailSafeNarration(step.title + '. ' + step.text);
+    };
+
+    window.reopenCurrentStopCard = function () {
+      if (state.screen === 'map' && !state.mapStopOpen) {
+        openEduStopModal(state.mapStepIdx);
+      }
+    };
+
+    window.confirmEduStopAndContinue = function () {
+      if (!state.mapAudioUnlocked) return;
+      document.getElementById('modal-edu-stop').classList.remove('open');
+      state.mapStopOpen = false;
+      addOxygenPoints(5);
+
+      if (state.mapStepIdx < CIRCULATION_STEPS.length - 1) {
+        state.mapStepIdx++;
+        updateMapTargetUI();
+      } else {
+        progressState.mapDone = true;
+        saveProgress();
+        showPhaseCompleteScreen(1);
+      }
+    };
+
+    window.snapToCurrentTarget = function () {
+      if (state.screen !== 'map') return;
+      const step = CIRCULATION_STEPS[state.mapStepIdx];
+      mapGotinha.position.copy(step.pos);
+      openEduStopModal(state.mapStepIdx);
+    };
+
+    window.setDpad = function (dx, dy) {
+      state.dpadX = dx;
+      state.dpadY = dy;
+    };
+
+    function launchPhase1() {
+      hideAllViews();
+      state.screen = 'map';
+      state.currentPhaseNum = 1;
+      state.isPaused = false;
+      state.mapStepIdx = 0;
+
+      bodyMapGroup.visible = true;
+      tunnelGroup.visible = false;
+      finaleGroup.visible = false;
+      syncAllEquippedPrizes();
+
+      document.getElementById('btn-pause-global').style.display = 'inline-flex';
+      document.getElementById('map-hud').classList.add('visible');
+
+      mapGotinha.position.copy(CIRCULATION_STEPS[0].pos);
+      updateGotinhaColor(mapGotinha, 'low');
+      updateMapTargetUI();
+
+      openEduStopModal(0);
+    }
+
+    // =========================================================================
+    // 11. FASE 2: TÚNEL 3D DAS 3 PASSAGENS (COM PERGUNTA PRÉVIA PAUSADA)
+    // =========================================================================
+    function renderTopLaneCards(challenge) {
+      const container = document.getElementById('tunnel-top-lanes');
+      container.innerHTML = '';
+      const dirLabels = ['⬅️ Esquerda', '⬆️ Centro', '➡️ Direita'];
+
+      challenge.lanes.forEach(function (laneObj, idx) {
+        const card = document.createElement('button');
+        card.type = 'button';
+        card.className = 't-lane-card' + (state.tunnelLane === idx ? ' selected' : '');
+        card.innerHTML =
+          '<span style="font-size:10.5px;font-weight:900;opacity:0.75;">' + dirLabels[idx] + '</span>' +
+          '<span style="font-size:22px;line-height:1.1;">' + laneObj.icon + '</span>' +
+          '<span style="font-family:Fredoka,sans-serif;font-size:calc(12.5px * var(--font-scale));line-height:1.1;">' + laneObj.label + '</span>';
+        card.onclick = function () {
+          window.selectTunnelLane(idx);
+        };
+        container.appendChild(card);
+      });
+    }
+
+    window.selectTunnelLane = function (laneIdx) {
+      if (state.screen !== 'tunnel') return;
+      state.tunnelLane = Math.max(0, Math.min(2, laneIdx));
+      renderTopLaneCards(TUNNEL_CHALLENGES[state.tunnelChallengeIdx]);
+      playChime(true);
+    };
+
+    window.shiftTunnelLane = function (dir) {
+      if (state.screen !== 'tunnel' || state.tunnelPhase !== 'running') return;
+      window.selectTunnelLane(state.tunnelLane + dir);
+    };
+
+    function loadTunnelChallenge(idx) {
+      state.tunnelChallengeIdx = idx;
+      state.tunnelGateZ = -24;
+      state.tunnelPhase = 'pre_question';
+
+      updateGotinhaColor(tunnelGotinha, idx >= 4 ? 'high' : 'low');
+
+      const ch = TUNNEL_CHALLENGES[idx];
+      document.getElementById('tunnel-progress-tag').textContent =
+        'DESAFIO ' + (idx + 1) + ' DE ' + TUNNEL_CHALLENGES.length + ' • ESCOLHA A PASSAGEM CERTA';
+      document.getElementById('tunnel-prompt-text').textContent = ch.prompt;
+
+      buildTunnelGates(ch);
+      gatesContainer.position.z = state.tunnelGateZ;
+      renderTopLaneCards(ch);
+
+      document.getElementById('tpre-badge').textContent = 'Desafio ' + (idx + 1) + ' de ' + TUNNEL_CHALLENGES.length;
+      document.getElementById('tpre-svg').innerHTML = ORGAN_SVGS[ch.organKey] || '';
+      document.getElementById('tpre-question').textContent = ch.prompt;
+      document.getElementById('modal-tunnel-pre').classList.add('open');
+
+      speakFreeText(ch.prompt);
+    }
+
+    window.speakTunnelPreQuestion = function () {
+      const ch = TUNNEL_CHALLENGES[state.tunnelChallengeIdx];
+      speakFreeText(ch.prompt);
+    };
+
+    window.beginTunnelRunSegment = function () {
+      document.getElementById('modal-tunnel-pre').classList.remove('open');
+      state.tunnelPhase = 'running';
+      playChime(true);
+    };
+
+    function handleTunnelGateCollision() {
+      state.tunnelPhase = 'feedback';
+      const ch = TUNNEL_CHALLENGES[state.tunnelChallengeIdx];
+      const chosenObj = ch.lanes[state.tunnelLane];
+      const isCorrect = state.tunnelLane === ch.correctLane;
+      state.tunnelLastResultOk = isCorrect;
+
+      document.getElementById('tf-svg').innerHTML = ORGAN_SVGS[ch.organKey] || '';
+      const titleEl = document.getElementById('tf-title');
+      const textEl = document.getElementById('tf-text');
+      const btnEl = document.getElementById('tf-action-btn');
+
+      if (isCorrect) {
+        addOxygenPoints(10);
+        playChime(true);
+        if (ch.organKey === 'pulmoes') {
+          updateGotinhaColor(tunnelGotinha, 'high');
+        }
+        titleEl.textContent = '🌟 Muito bem! Você está no caminho certo!';
+        textEl.textContent = ch.winText;
+        btnEl.textContent = state.tunnelChallengeIdx === TUNNEL_CHALLENGES.length - 1
+          ? (state.playMode === 'trail' ? '🧩 Ir para Fase 3: Quiz Visual ➡️' : '🏆 Concluir Fase 2 ➡️')
+          : 'Próxima Passagem ➡️';
+        speakFreeText('Muito bem! Você está no caminho certo! ' + ch.winText);
+      } else {
+        playChime(false);
+        titleEl.textContent = '💛 Quase! Vamos escolher novamente!';
+        textEl.textContent = 'Essa passagem vai para ' + chosenObj.label + '. ' + ch.wrongHint;
+        btnEl.textContent = '🔄 Escolher Novamente';
+        speakFreeText('Quase! Essa passagem vai para ' + chosenObj.label + '. ' + ch.wrongHint);
+      }
+
+      document.getElementById('modal-tunnel-feedback').classList.add('open');
+    }
+
+    window.speakTunnelFeedback = function () {
+      const t = document.getElementById('tf-title').textContent + '. ' + document.getElementById('tf-text').textContent;
+      speakFreeText(t);
+    };
+
+    window.handleTunnelFeedbackContinue = function () {
+      document.getElementById('modal-tunnel-feedback').classList.remove('open');
+      if (state.tunnelLastResultOk) {
+        if (state.tunnelChallengeIdx < TUNNEL_CHALLENGES.length - 1) {
+          loadTunnelChallenge(state.tunnelChallengeIdx + 1);
+        } else {
+          progressState.tunnelDone = true;
+          saveProgress();
+          showPhaseCompleteScreen(2);
+        }
+      } else {
+        loadTunnelChallenge(state.tunnelChallengeIdx);
+      }
+    };
+
+    function launchPhase2() {
+      hideAllViews();
+      state.screen = 'tunnel';
+      state.currentPhaseNum = 2;
+      state.isPaused = false;
+      state.tunnelLane = 1;
+      tunnelGotinha.position.set(0, TUNNEL_GROUND_Y + 0.65, -1.3);
+      tunnelLaneMarker.position.set(0, TUNNEL_GROUND_Y + 0.03, -1.3);
+
+      bodyMapGroup.visible = false;
+      tunnelGroup.visible = true;
+      finaleGroup.visible = false;
+      syncAllEquippedPrizes();
+
+      document.getElementById('btn-pause-global').style.display = 'inline-flex';
+      document.getElementById('tunnel-hud').classList.add('visible');
+
+      loadTunnelChallenge(0);
+    }
+
+    // =========================================================================
+    // 12. FASE 3: QUIZ VISUAL SEPARADO (3 QUADRADOS ALEATÓRIOS + LEITURA SEQUENCIAL)
+    // =========================================================================
+    function shuffleArrayCopy(arr) {
+      const copy = arr.map(function (item) {
+        return {
+          label: item.label,
+          organKey: item.organKey,
+          ok: Boolean(item.ok)
+        };
+      });
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        const tmp = copy[i];
+        copy[i] = copy[j];
+        copy[j] = tmp;
+      }
+      return copy;
+    }
+
+    function speakQuizFullSequence(questionText, optionsList) {
+      quizSeqToken++;
+      const myToken = quizSeqToken;
+      safeCancelSpeech();
+
+      const cards = document.querySelectorAll('.quiz-square-card');
+      cards.forEach(function (c) { c.classList.remove('reading-now'); });
+
+      if (state.allSoundMuted || !state.voiceAuto || !('speechSynthesis' in window)) return;
+
+      const queue = [{ text: questionText, cardIdx: -1 }];
+      const ordinals = ['Primeira opção: ', 'Segunda opção: ', 'Terceira opção: '];
+      optionsList.forEach(function (opt, idx) {
+        queue.push({ text: ordinals[idx] + opt.label, cardIdx: idx });
+      });
+
+      let step = 0;
+      function speakNextItem() {
+        if (myToken !== quizSeqToken || state.isPaused || state.screen !== 'quiz') {
+          cards.forEach(function (c) { c.classList.remove('reading-now'); });
+          return;
+        }
+        if (step >= queue.length) {
+          cards.forEach(function (c) { c.classList.remove('reading-now'); });
+          return;
+        }
+
+        const item = queue[step];
+        step++;
+
+        cards.forEach(function (c, i) {
+          c.classList.toggle('reading-now', i === item.cardIdx);
+        });
+
+        try {
+          const utter = new SpeechSynthesisUtterance(item.text);
+          utter.lang = 'pt-BR';
+          utter.rate = 0.94;
+          utter.pitch = 1.05;
+          window._quizUtterance = utter;
+
+          let advanced = false;
+          const goNext = function () {
+            if (advanced) return;
+            advanced = true;
+            setTimeout(speakNextItem, 180);
+          };
+          utter.onend = goNext;
+          utter.onerror = goNext;
+          window.speechSynthesis.speak(utter);
+
+          setTimeout(goNext, Math.max(2200, item.text.length * 72 + 900));
+        } catch (e) {
+          setTimeout(speakNextItem, 200);
+        }
+      }
+
+      setTimeout(speakNextItem, 70);
+    }
+
+    function renderQuizCard() {
+      const qObj = QUIZ_QUESTIONS[state.quizIdx];
+      const shuffled = shuffleArrayCopy(qObj.options);
+      state.quizCurrentOptions = shuffled;
+
+      document.getElementById('quiz-step-badge').textContent =
+        'Pergunta ' + (state.quizIdx + 1) + ' de ' + QUIZ_QUESTIONS.length + ' • Sem Pressa';
+      document.getElementById('quiz-question-text').textContent = qObj.q;
+
+      const hintBox = document.getElementById('quiz-hint-banner');
+      hintBox.style.display = 'none';
+      const nextBtn = document.getElementById('btn-quiz-next');
+      nextBtn.style.display = 'none';
+
+      const grid = document.getElementById('quiz-options-grid');
+      grid.innerHTML = '';
+
+      shuffled.forEach(function (opt, idx) {
+        const card = document.createElement('div');
+        card.className = 'quiz-square-card';
+
+        const topTag = document.createElement('span');
+        topTag.style.cssText = 'font-size:11px;font-weight:900;opacity:0.75;';
+        topTag.textContent = 'Opção ' + (idx + 1);
+
+        const svgWrap = document.createElement('div');
+        svgWrap.className = 'quiz-square-svg';
+        svgWrap.innerHTML = ORGAN_SVGS[opt.organKey] || '';
+
+        const lbl = document.createElement('div');
+        lbl.className = 'quiz-square-label';
+        lbl.textContent = opt.label;
+
+        const hearBtn = document.createElement('button');
+        hearBtn.type = 'button';
+        hearBtn.className = 'quiz-hear-opt-btn';
+        hearBtn.textContent = '🔊 Ouvir Opção';
+        hearBtn.onclick = function (e) {
+          e.stopPropagation();
+          quizSeqToken++;
+          document.querySelectorAll('.quiz-square-card').forEach(function (c, i) {
+            c.classList.toggle('reading-now', i === idx);
+          });
+          speakFreeText(opt.label, function () {
+            card.classList.remove('reading-now');
+          });
+        };
+
+        card.appendChild(topTag);
+        card.appendChild(svgWrap);
+        card.appendChild(lbl);
+        card.appendChild(hearBtn);
+
+        card.onclick = function () {
+          quizSeqToken++;
+          document.querySelectorAll('.quiz-square-card').forEach(function (c) {
+            c.classList.remove('reading-now');
+          });
+
+          if (opt.ok === true) {
+            card.classList.remove('hint');
+            if (!card.classList.contains('correct')) {
+              addOxygenPoints(15);
+            }
+            card.classList.add('correct');
+            playChime(true);
+            hintBox.style.display = 'block';
+            hintBox.textContent = '🌟 Muito bem! Resposta certa!';
+            nextBtn.style.display = 'inline-flex';
+            nextBtn.textContent = state.quizIdx === QUIZ_QUESTIONS.length - 1
+              ? '🏆 Concluir Quiz!'
+              : 'Próxima Pergunta ➡️';
+            speakFreeText('Muito bem! Resposta certa! ' + opt.label);
+          } else {
+            card.classList.remove('correct');
+            card.classList.add('hint');
+            playChime(false);
+            hintBox.style.display = 'block';
+            hintBox.textContent = '💛 ' + qObj.hint;
+            speakFreeText(qObj.hint);
+          }
+        };
+
+        grid.appendChild(card);
+      });
+
+      speakQuizFullSequence(qObj.q, shuffled);
+    }
+
+    window.speakCurrentQuiz = function () {
+      speakQuizFullSequence(QUIZ_QUESTIONS[state.quizIdx].q, state.quizCurrentOptions);
+    };
+
+    window.advanceQuizQuestion = function () {
+      quizSeqToken++;
+      if (state.quizIdx < QUIZ_QUESTIONS.length - 1) {
+        state.quizIdx++;
+        renderQuizCard();
+      } else {
+        progressState.quizDone = true;
+        saveProgress();
+        showPhaseCompleteScreen(3);
+      }
+    };
+
+    function launchPhase3() {
+      hideAllViews();
+      state.screen = 'quiz';
+      state.currentPhaseNum = 3;
+      state.isPaused = false;
+      state.quizIdx = 0;
+
+      document.getElementById('btn-pause-global').style.display = 'inline-flex';
+      document.getElementById('modal-quiz').classList.add('open');
+      renderQuizCard();
+    }
+
+    // =========================================================================
+    // 13. MODAL DE PRÊMIOS 3D
+    // =========================================================================
+    window.openPrizesModal = function () {
+      document.getElementById('prizes-o2-balance').textContent = progressState.o2Bank;
+      const list = document.getElementById('prizes-list-container');
+      list.innerHTML = '';
+
+      PRIZES_CATALOG.forEach(function (item) {
+        const unlocked = progressState.o2Bank >= item.cost;
+        const equipped = !!progressState.equipped[item.id];
+
+        const row = document.createElement('div');
+        row.className = 'prize-row' + (unlocked ? '' : ' locked');
+
+        const info = document.createElement('div');
+        info.style.cssText = 'display:flex;align-items:center;gap:10px;';
+        info.innerHTML =
+          '<span style="font-size:28px;">' + item.emoji + '</span>' +
+          '<div><strong style="display:block;font-size:14px;">' + item.name + '</strong>' +
+          '<span style="font-size:11.5px;opacity:0.85;">' +
+          (unlocked ? item.desc : 'Desbloqueia ao juntar ' + item.cost + ' O₂') +
+          '</span></div>';
+
+        const actionDiv = document.createElement('div');
+        if (unlocked) {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'btn-small-pill';
+          btn.style.background = equipped ? '#86efac' : '#fde047';
+          btn.textContent = equipped ? '✓ Equipado' : 'Equipar';
+          btn.onclick = function () {
+            progressState.equipped[item.id] = !progressState.equipped[item.id];
+            saveProgress();
+            syncAllEquippedPrizes();
+            window.openPrizesModal();
+          };
+          actionDiv.appendChild(btn);
+        } else {
+          actionDiv.innerHTML = '<span style="font-size:12px;font-weight:900;">🔒 ' + item.cost + ' O₂</span>';
+        }
+
+        row.appendChild(info);
+        row.appendChild(actionDiv);
+        list.appendChild(row);
+      });
+
+      document.getElementById('modal-prizes').classList.add('open');
+    };
+
+    window.closePrizesModal = function () {
+      document.getElementById('modal-prizes').classList.remove('open');
+    };
+
+    // =========================================================================
+    // 14. CONTROLES DE TECLADO, ESCAPE E ARRASTE / SWIPE NA TELA
+    // =========================================================================
+    const keysDown = {};
+    window.addEventListener('keydown', function (e) {
+      keysDown[e.key] = true;
+      if (e.key === 'Escape') {
+        if (document.getElementById('modal-pause').classList.contains('open')) {
+          window.closePauseModal();
+        } else if (state.screen !== 'menu') {
+          window.openPauseModal();
+        }
+      }
+      if (state.screen === 'tunnel' && state.tunnelPhase === 'running' && !state.isPaused) {
+        if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') window.shiftTunnelLane(-1);
+        if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') window.shiftTunnelLane(1);
+      }
+    });
+    window.addEventListener('keyup', function (e) {
+      keysDown[e.key] = false;
+    });
+
+    let pointerDownPos = null;
+    const canvasEl = document.getElementById('canvas-container');
+    canvasEl.addEventListener('pointerdown', function (e) {
+      pointerDownPos = { x: e.clientX, y: e.clientY };
+    });
+
+    canvasEl.addEventListener('pointermove', function (e) {
+      if (!pointerDownPos || state.isPaused) return;
+      if (state.screen === 'map' && !state.mapStopOpen) {
+        const dx = (e.clientX - pointerDownPos.x) * 0.012;
+        const dy = -(e.clientY - pointerDownPos.y) * 0.012;
+        mapGotinha.position.x = THREE.MathUtils.clamp(mapGotinha.position.x + dx, -1.6, 1.6);
+        mapGotinha.position.y = THREE.MathUtils.clamp(mapGotinha.position.y + dy, -1.0, 2.6);
+        pointerDownPos = { x: e.clientX, y: e.clientY };
+      }
+    });
+
+    canvasEl.addEventListener('pointerup', function (e) {
+      if (pointerDownPos && !state.isPaused && state.screen === 'tunnel' && state.tunnelPhase === 'running') {
+        const dx = e.clientX - pointerDownPos.x;
+        if (Math.abs(dx) > 25) {
+          window.shiftTunnelLane(dx < 0 ? -1 : 1);
+        }
+      }
+      pointerDownPos = null;
+    });
+
+    // =========================================================================
+    // 15. LOOP DE ANIMAÇÃO 3D
+    // =========================================================================
+    const clock = new THREE.Clock();
+
+    function animate() {
+      requestAnimationFrame(animate);
+      const dt = Math.min(clock.getDelta(), 0.05);
+      const elapsed = clock.getElapsedTime();
+
+      [mapGotinha, tunnelGotinha, finaleGotinha].forEach(function (g) {
+        if (g && g.userData && g.userData.auraGrp.visible && !state.reduceMotion) {
+          g.userData.auraGrp.rotation.y += dt * 1.8;
+        }
+      });
+
+      if (state.screen === 'menu' || state.screen === 'map') {
+        const targetCamY = (state.screen === 'map' && state.mapStepIdx === 9) ? 0.45 : 1.35;
+        camera.position.x = 0;
+        camera.position.z = 8.4;
+        camera.position.y += (targetCamY - camera.position.y) * Math.min(1, dt * 5);
+        camera.lookAt(0, camera.position.y, 0);
+
+        if (!state.reduceMotion && !state.isPaused) {
+          const beat = 1 + Math.sin(elapsed * 4.2) * 0.045;
+          heartGroup.scale.set(beat, beat, beat);
+          mapTargetRing.scale.setScalar(1 + Math.sin(elapsed * 5) * 0.14);
+          mapSingleArrow.position.y = CIRCULATION_STEPS[state.mapStepIdx].pos.y + 0.56 + Math.sin(elapsed * 4) * 0.05;
+        }
+
+        if (state.screen === 'map' && !state.mapStopOpen && !state.isPaused) {
+          let vx = state.dpadX;
+          let vy = state.dpadY;
+          if (keysDown['ArrowLeft'] || keysDown['a'] || keysDown['A']) vx -= 1;
+          if (keysDown['ArrowRight'] || keysDown['d'] || keysDown['D']) vx += 1;
+          if (keysDown['ArrowUp'] || keysDown['w'] || keysDown['W']) vy += 1;
+          if (keysDown['ArrowDown'] || keysDown['s'] || keysDown['S']) vy -= 1;
+
+          const targetPos = CIRCULATION_STEPS[state.mapStepIdx].pos;
+          if (vx !== 0 || vy !== 0) {
+            const moveSpeed = state.reduceMotion ? 1.8 : 2.3;
+            mapGotinha.position.x = THREE.MathUtils.clamp(mapGotinha.position.x + vx * moveSpeed * dt, -1.6, 1.6);
+            mapGotinha.position.y = THREE.MathUtils.clamp(mapGotinha.position.y + vy * moveSpeed * dt, -1.0, 2.6);
+            mapGotinha.position.lerp(targetPos, dt * 1.1);
+          }
+
+          if (mapGotinha.position.distanceTo(targetPos) < 0.34) {
+            openEduStopModal(state.mapStepIdx);
+          }
+        }
+      } else if (state.screen === 'tunnel') {
+        camera.position.set(0, 2.45, 7.6);
+        camera.lookAt(0, 0.25, -13);
+
+        const targetX = TUNNEL_LANES[state.tunnelLane];
+        tunnelGotinha.position.x += (targetX - tunnelGotinha.position.x) * Math.min(1, dt * 12);
+        tunnelLaneMarker.position.x = tunnelGotinha.position.x;
+
+        if (!state.isPaused && state.tunnelPhase === 'running') {
+          const speed = state.reduceMotion ? 4.8 : 6.8;
+          tunnelRings.forEach(function (rm) {
+            rm.position.z += speed * dt;
+            if (rm.position.z > 8) rm.position.z -= 120;
+          });
+
+          state.tunnelGateZ += speed * dt;
+          gatesContainer.position.z = state.tunnelGateZ;
+
+          if (state.tunnelGateZ >= -1.55) {
+            state.tunnelGateZ = -1.55;
+            gatesContainer.position.z = state.tunnelGateZ;
+            handleTunnelGateCollision();
+          }
+        }
+      } else if (state.screen === 'finale') {
+        camera.position.set(0, 1.05, 7.4);
+        camera.lookAt(0, 0.65, 0);
+
+        if (!state.isPaused) {
+          finaleAnimTimer += dt;
+        }
+
+        if (!state.reduceMotion && !state.isPaused) {
+          if (state.finaleVariant === 'grand_trail') {
+            // Animação especial diferente ao concluir toda a trilha (salto alto, pirueta dupla e dança orbital com amigas)
+            const burstProgress = Math.min(1, finaleAnimTimer / 2.6);
+            const grandJump = burstProgress < 1 ? Math.sin(burstProgress * Math.PI) * 1.05 : 0;
+            const danceHop = Math.abs(Math.sin(elapsed * 4.6)) * 0.24;
+
+            finaleGotinha.position.y = 1.65 + grandJump + danceHop;
+            finaleGotinha.rotation.y = burstProgress < 1
+              ? burstProgress * Math.PI * 4
+              : elapsed * 1.4;
+            finaleGotinha.rotation.z = Math.sin(elapsed * 4.6) * 0.16;
+
+            buddyLeft.position.set(
+              -1.65 + Math.cos(elapsed * 2.4) * 0.25,
+              1.45 + Math.abs(Math.sin(elapsed * 4.6 + 0.8)) * 0.28,
+              Math.sin(elapsed * 2.4) * 0.45
+            );
+            buddyLeft.rotation.y = -elapsed * 1.6;
+
+            buddyRight.position.set(
+              1.65 - Math.cos(elapsed * 2.4) * 0.25,
+              1.45 + Math.abs(Math.sin(elapsed * 4.6 + 2.0)) * 0.28,
+              -Math.sin(elapsed * 2.4) * 0.45
+            );
+            buddyRight.rotation.y = elapsed * 1.6;
+
+            const expandFactor = Math.min(1, finaleAnimTimer / 0.8);
+            finaleOrbs.forEach(function (orb) {
+              const ang = orb.baseAngle + elapsed * 1.85;
+              const r = (orb.radius + 0.35) * expandFactor;
+              orb.mesh.position.set(
+                Math.cos(ang) * r,
+                1.75 + orb.heightOffset * 1.3 + Math.sin(elapsed * 3.8 + orb.baseAngle) * 0.24,
+                Math.sin(ang) * r * 0.75
+              );
+              orb.mesh.rotation.y += dt * 3.2;
+            });
+          } else {
+            // Animação alegre padrão ao concluir cada fase individualmente
+            const gentleHop = Math.abs(Math.sin(elapsed * 3.4)) * 0.20;
+            finaleGotinha.position.y = 1.65 + gentleHop;
+            finaleGotinha.rotation.y = Math.sin(elapsed * 2.2) * 0.45;
+            finaleGotinha.rotation.z = Math.sin(elapsed * 3.4) * 0.08;
+
+            finaleOrbs.forEach(function (orb) {
+              if (!orb.mesh.visible) return;
+              const ang = orb.baseAngle + elapsed * 1.1;
+              orb.mesh.position.set(
+                Math.cos(ang) * 1.65,
+                1.7 + orb.heightOffset,
+                Math.sin(ang) * 0.8
+              );
+            });
+          }
+        } else {
+          finaleGotinha.position.y = 1.65;
+          finaleGotinha.rotation.set(0, 0, 0);
+        }
+      }
+
+      renderer.render(scene, camera);
+    }
+
+    window.addEventListener('resize', function () {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    syncAllEquippedPrizes();
+    syncAccessibilityLabels();
+    saveProgress();
+    animate();
+  </script>
+</body>
+</html>
